@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">M Launcher</string>
+    <string name="notif_service_label">Thông báo &amp; Trình phát nhạc M Launcher</string>
+    <string name="accessibility_service_label">Khóa nhanh M Launcher</string>
+    <string name="accessibility_service_desc">Chỉ dùng để khóa màn hình khi chạm đúp vào thanh chữ cái hoặc vùng trống màn hình chính. Không bao giờ thu thập hay chia sẻ dữ liệu.</string>
+</resources>

@@ -1,0 +1,13 @@
+# Build & packaging artifacts
+target/
+build_apk/
+dist/
+
+# Private signing keystore
+*.keystore
+*.jks
+
+# OS & editor files
+.DS_Store
+*.swp
+*.tmp

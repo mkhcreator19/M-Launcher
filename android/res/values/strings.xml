@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">M Launcher</string>
+    <string name="notif_service_label">M Launcher Notifications &amp; Media</string>
+    <string name="accessibility_service_label">M Launcher Quick Lock</string>
+    <string name="accessibility_service_desc">Used strictly to lock the screen when you double-tap the alphabet bar or empty home screen. Never collects or shares data.</string>
+</resources>
