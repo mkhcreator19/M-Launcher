@@ -352,6 +352,7 @@ public final class AndroidBridge {
     private volatile String cachedIconShape = null;
     private volatile String cachedIconPackPackage = null;
     private volatile Integer cachedIconColor = null;
+    private volatile Set<String> cachedOriginalIconApps = null;
     private volatile ExternalIconPack cachedExternalPack = null;
 
     // Bounded LRU cache in RAM (prevents unbounded Bitmap memory growth)
@@ -802,10 +803,37 @@ public final class AndroidBridge {
         }
     }
 
+    public void invalidateSingleIcon(String pkg) {
+        cachedOriginalIconApps = null;
+        invalidateSinglePackageIcon(pkg);
+    }
+
+    public boolean isOriginalIconApp(String packageName) {
+        if (packageName == null || packageName.isEmpty()) return false;
+        Set<String> set = cachedOriginalIconApps;
+        if (set == null) {
+            java.util.HashSet<String> parsed = new java.util.HashSet<>();
+            try {
+                JSONObject cfg = new JSONObject(NativeEngine.nativeGetConfigJson());
+                JSONArray arr = cfg.optJSONArray("original_icon_apps");
+                if (arr != null) {
+                    for (int i = 0; i < arr.length(); i++) {
+                        String s = arr.optString(i, "").trim();
+                        if (!s.isEmpty()) parsed.add(s);
+                    }
+                }
+            } catch (Throwable ignored) {}
+            set = Collections.unmodifiableSet(parsed);
+            cachedOriginalIconApps = set;
+        }
+        return set.contains(packageName);
+    }
+
     public void invalidateIconCache() {
         cachedIconShape = null;
         cachedIconPackPackage = null;
         cachedIconColor = null;
+        cachedOriginalIconApps = null;
         cachedExternalPack = null;
         memoryIconCache.evictAll();
         inFlightIcons.clear();
@@ -980,9 +1008,17 @@ public final class AndroidBridge {
             } catch (Throwable ignored) {}
         }
 
-        // 2. Load built-in vector pack, Play Store icon pack, or device default system icon (+ Android 13+ Themed Icon)
+        // 2. Load per-app original override, built-in vector pack, Play Store icon pack, or device default system icon (+ Android 13+ Themed Icon)
         try {
             Drawable sysDrawable = loadSystemLauncherDrawable(packageName);
+            if (isOriginalIconApp(packageName)) {
+                if (sysDrawable == null) return null;
+                Bitmap bmp = renderIconWithShape(sysDrawable, ICON_PROC_SIZE, getConfiguredIconShape());
+                try (FileOutputStream fos = new FileOutputStream(disk)) {
+                    bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
+                } catch (Throwable ignored) {}
+                return bmp;
+            }
             String packPkg = getConfiguredIconPackPackage();
 
             if (BUILTIN_LINEAR_GRADIENT_PACK.equals(packPkg)) {
@@ -1094,6 +1130,34 @@ public final class AndroidBridge {
         } catch (Throwable ignored) {}
         try {
             return ctx.getPackageManager().getApplicationIcon(pkg);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    public boolean hasShortcutHostPermission() {
+        try {
+            LauncherApps la = (LauncherApps) ctx.getSystemService(Context.LAUNCHER_APPS_SERVICE);
+            return la != null && la.hasShortcutHostPermission();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    public Bitmap getShortcutIconBitmap(ShortcutInfo si, int sizePx) {
+        if (si == null) return null;
+        try {
+            LauncherApps la = (LauncherApps) ctx.getSystemService(Context.LAUNCHER_APPS_SERVICE);
+            if (la == null || !la.hasShortcutHostPermission()) return null;
+            int dpi = ctx.getResources().getDisplayMetrics().densityDpi;
+            Drawable d = la.getShortcutIconDrawable(si, dpi);
+            if (d == null) return null;
+            int s = Math.max(24, sizePx);
+            Bitmap bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(bmp);
+            d.setBounds(0, 0, s, s);
+            d.draw(c);
+            return bmp;
         } catch (Throwable ignored) {
             return null;
         }

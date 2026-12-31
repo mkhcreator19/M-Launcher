@@ -384,6 +384,8 @@ pub struct LauncherConfig {
     #[serde(default)]
     pub renamed_apps: HashMap<String, String>,
     #[serde(default)]
+    pub original_icon_apps: HashSet<String>,
+    #[serde(default)]
     pub music_apps: HashSet<String>,
     #[serde(default)]
     pub summary_batched_apps: HashSet<String>,
@@ -468,6 +470,7 @@ impl Default for LauncherConfig {
             favorites: Vec::new(),
             hidden_apps: HashSet::new(),
             renamed_apps: HashMap::new(),
+            original_icon_apps: HashSet::new(),
             music_apps: HashSet::new(),
             summary_batched_apps: HashSet::new(),
             usage_breaker_rules: Vec::new(),

@@ -1184,4 +1184,28 @@ mod tests {
         let legacy_out = engine.handle_touch(2, 500.0, 1100.0, 1600);
         assert!(legacy_out.is_empty());
     }
+
+    #[test]
+    fn test_original_icon_apps_roundtrip_and_legacy_default() {
+        let mut engine = LauncherEngine::new();
+        // Legacy JSON without original_icon_apps must default to empty set
+        engine.load_config_json(r#"{"favorites":["com.android.chrome"]}"#).expect("legacy config parses");
+        assert!(engine.config.original_icon_apps.is_empty());
+
+        // Roundtrip through export/load config JSON and create/restore backup JSON
+        let updated = r#"{"favorites":["com.android.chrome"],"original_icon_apps":["com.example.game","com.zing.zalo"]}"#;
+        engine.load_config_json(updated).expect("updated config parses");
+        assert!(engine.config.original_icon_apps.contains("com.example.game"));
+        assert!(engine.config.original_icon_apps.contains("com.zing.zalo"));
+
+        let cfg_json = engine.export_config_json().expect("export config");
+        assert!(cfg_json.contains("com.example.game"));
+
+        let backup_json = engine.create_backup(1_700_000_000_000).expect("create backup");
+        let mut engine2 = LauncherEngine::new();
+        engine2.restore_backup(&backup_json).expect("restore backup");
+        assert_eq!(engine2.config.original_icon_apps.len(), 2);
+        assert!(engine2.config.original_icon_apps.contains("com.example.game"));
+        assert!(engine2.config.original_icon_apps.contains("com.zing.zalo"));
+    }
 }

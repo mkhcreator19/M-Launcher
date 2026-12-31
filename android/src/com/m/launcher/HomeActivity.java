@@ -38,11 +38,16 @@ import java.util.concurrent.Executors;
  */
 public class HomeActivity extends Activity implements MLauncherCanvasView.ActionCallback, SheetsController.Host {
     private static final int REQ_PICK_UNDERLAY_WALLPAPER = 4091;
+    private static final int REQ_EXPORT_BACKUP_JSON = 1002;
+    private static final int REQ_IMPORT_BACKUP_JSON = 1003;
+    private static final int MAX_BACKUP_IMPORT_BYTES = 4 * 1024 * 1024;
     private AndroidBridge bridge;
     private MLauncherCanvasView canvasView;
     private SheetsController sheets;
     private final ExecutorService bg = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
+    private Object backInvokedCallback;
+    private Object wallpaperColorsListener;
 
     private volatile JSONObject cachedWeather = null;
     private long lastWeatherFetchMs = 0L;
@@ -92,7 +97,7 @@ public class HomeActivity extends Activity implements MLauncherCanvasView.Action
                     }
                 }
                 reloadAppsAsync();
-            } else if (Intent.ACTION_WALLPAPER_CHANGED.equals(act)
+            } else if (isLegacyWallpaperChangedAction(act)
                     || Intent.ACTION_CONFIGURATION_CHANGED.equals(act)
                     || "intent.action.theme.changed".equals(act)
                     || "vivo.intent.action.ICON_RADUIS_CHANGE".equals(act)) {
@@ -173,9 +178,38 @@ public class HomeActivity extends Activity implements MLauncherCanvasView.Action
         });
 
         registerReceivers();
+        registerModernCallbacks();
         reloadAppsAsync();
         syncExternalDataAsync();
         refreshWeatherAsync(false);
+    }
+
+    private void registerModernCallbacks() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            try {
+                android.window.OnBackInvokedCallback cb = this::handleBackPressed;
+                backInvokedCallback = cb;
+                getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                        android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb);
+            } catch (Throwable ignored) {}
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            try {
+                android.app.WallpaperManager wm = android.app.WallpaperManager.getInstance(this);
+                android.app.WallpaperManager.OnColorsChangedListener listener = (colors, which) -> {
+                    bg.execute(() -> {
+                        bridge.syncWallpaperColorsToRust();
+                        main.post(() -> {
+                            if (!isFinishing() && !isDestroyed() && canvasView != null) {
+                                canvasView.invalidate();
+                            }
+                        });
+                    });
+                };
+                wallpaperColorsListener = listener;
+                wm.addOnColorsChangedListener(listener, main);
+            } catch (Throwable ignored) {}
+        }
     }
 
     @Override
@@ -283,6 +317,20 @@ public class HomeActivity extends Activity implements MLauncherCanvasView.Action
         if (sheets != null) {
             sheets.dismissActiveSheet();
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backInvokedCallback != null) {
+            try {
+                getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(
+                        (android.window.OnBackInvokedCallback) backInvokedCallback);
+            } catch (Throwable ignored) {}
+            backInvokedCallback = null;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1 && wallpaperColorsListener != null) {
+            try {
+                android.app.WallpaperManager.getInstance(this).removeOnColorsChangedListener(
+                        (android.app.WallpaperManager.OnColorsChangedListener) wallpaperColorsListener);
+            } catch (Throwable ignored) {}
+            wallpaperColorsListener = null;
+        }
         try { unregisterReceiver(systemReceiver); } catch (Throwable ignored) {}
         bridge.shutdown();
         bg.shutdownNow();
@@ -331,12 +379,27 @@ public class HomeActivity extends Activity implements MLauncherCanvasView.Action
         }
     }
 
-    @Override
-    public void onBackPressed() {
+    private void handleBackPressed() {
         if (NativeEngine.nativeOnBackPressed()) {
             canvasView.invalidate();
         }
         // Launchers intentionally stay on Home instead of exiting on Back
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        handleBackPressed();
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void addLegacyWallpaperAction(IntentFilter filter) {
+        filter.addAction(Intent.ACTION_WALLPAPER_CHANGED);
+    }
+
+    @SuppressWarnings("deprecation")
+    private static boolean isLegacyWallpaperChangedAction(String action) {
+        return Intent.ACTION_WALLPAPER_CHANGED.equals(action);
     }
 
     private void registerReceivers() {
@@ -346,7 +409,7 @@ public class HomeActivity extends Activity implements MLauncherCanvasView.Action
         sys.addAction(Intent.ACTION_DATE_CHANGED);
         sys.addAction(Intent.ACTION_BATTERY_CHANGED);
         sys.addAction(Intent.ACTION_HEADSET_PLUG);
-        sys.addAction(Intent.ACTION_WALLPAPER_CHANGED);
+        addLegacyWallpaperAction(sys);
         sys.addAction(Intent.ACTION_CONFIGURATION_CHANGED);
         sys.addAction("intent.action.theme.changed");
         sys.addAction("vivo.intent.action.ICON_RADUIS_CHANGE");
@@ -720,13 +783,119 @@ public class HomeActivity extends Activity implements MLauncherCanvasView.Action
 
     @Override
     @SuppressWarnings("deprecation")
+    public void onRequestExportBackupFile() {
+        try {
+            String dateTag = new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US)
+                    .format(new java.util.Date());
+            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("application/json");
+            intent.putExtra(Intent.EXTRA_TITLE, "mlauncher-backup-" + dateTag + ".json");
+            startActivityForResult(intent, REQ_EXPORT_BACKUP_JSON);
+        } catch (Throwable t) {
+            Toast.makeText(this, I18n.t(
+                    "Could not open file saver",
+                    "Không thể mở trình lưu tệp"), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onRequestImportBackupFile() {
+        try {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("*/*");
+            intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
+                    "application/json", "text/plain", "application/octet-stream"
+            });
+            startActivityForResult(intent, REQ_IMPORT_BACKUP_JSON);
+        } catch (Throwable t) {
+            Toast.makeText(this, I18n.t(
+                    "Could not open file picker",
+                    "Không thể mở trình chọn tệp"), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_PICK_UNDERLAY_WALLPAPER
-                && resultCode == RESULT_OK
-                && data != null
-                && data.getData() != null) {
-            final Uri uri = data.getData();
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        final Uri uri = data.getData();
+
+        if (requestCode == REQ_EXPORT_BACKUP_JSON) {
+            bg.execute(() -> {
+                boolean ok = false;
+                try {
+                    String json = NativeEngine.nativeCreateBackupJson(System.currentTimeMillis());
+                    try (java.io.OutputStream os = getContentResolver().openOutputStream(uri, "wt")) {
+                        if (os != null) {
+                            os.write(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                            os.flush();
+                            ok = true;
+                        }
+                    }
+                } catch (Throwable ignored) {}
+                final boolean saved = ok;
+                main.post(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    Toast.makeText(this,
+                            saved ? I18n.t("Backup .json exported!", "Đã xuất tệp sao lưu .json!")
+                                  : I18n.t("Failed to export backup file", "Xuất tệp sao lưu thất bại"),
+                            Toast.LENGTH_SHORT).show();
+                });
+            });
+            return;
+        }
+
+        if (requestCode == REQ_IMPORT_BACKUP_JSON) {
+            bg.execute(() -> {
+                boolean ok = false;
+                try (java.io.InputStream is = getContentResolver().openInputStream(uri)) {
+                    if (is != null) {
+                        java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+                        byte[] buf = new byte[8192];
+                        int total = 0;
+                        int n;
+                        while ((n = is.read(buf)) != -1) {
+                            total += n;
+                            if (total > MAX_BACKUP_IMPORT_BYTES) {
+                                bos = null;
+                                break;
+                            }
+                            bos.write(buf, 0, n);
+                        }
+                        if (bos != null) {
+                            String json = new String(bos.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+                            if (NativeEngine.nativeRestoreBackupJson(json)) {
+                                NativeEngine.saveConfigToDisk(this);
+                                ok = true;
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {}
+                final boolean restored = ok;
+                main.post(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (restored) {
+                        bridge.invalidateIconCache();
+                        applyWindowConfigFromRust(true);
+                        if (canvasView != null) canvasView.invalidate();
+                        Toast.makeText(this,
+                                I18n.t("Backup restored from file!", "Đã khôi phục cấu hình từ tệp!"),
+                                Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(this,
+                                I18n.t("Invalid or oversized backup JSON file", "Tệp JSON sao lưu không hợp lệ hoặc quá lớn"),
+                                Toast.LENGTH_SHORT).show();
+                    }
+                });
+            });
+            return;
+        }
+
+        if (requestCode == REQ_PICK_UNDERLAY_WALLPAPER) {
             int targetW = canvasView != null ? canvasView.getWidth() : 0;
             int targetH = canvasView != null ? canvasView.getHeight() : 0;
             if (targetW <= 0 || targetH <= 0) {

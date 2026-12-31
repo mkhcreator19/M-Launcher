@@ -137,14 +137,8 @@ public class MLauncherCanvasView extends View {
 
     @Override
     public WindowInsets onApplyWindowInsets(WindowInsets insets) {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-            android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-            insetTop = bars.top;
-            insetBottom = bars.bottom;
-        } else {
-            insetTop = insets.getSystemWindowInsetTop();
-            insetBottom = insets.getSystemWindowInsetBottom();
-        }
+        insetTop = SheetUiKit.getSystemTopInset(insets);
+        insetBottom = SheetUiKit.getSystemBottomInset(insets);
         invalidate();
         return super.onApplyWindowInsets(insets);
     }

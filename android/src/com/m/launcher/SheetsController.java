@@ -64,194 +64,18 @@ public final class SheetsController {
         void requestLaunchAppChecked(String pkg, String act, boolean bypassBreaker);
         JSONObject getCachedWeather();
         int getHardwareMaxRefreshRateHz();
+        void onRequestExportBackupFile();
+        void onRequestImportBackupFile();
     }
 
-    private final Activity activity;
-    private final AndroidBridge bridge;
-    private final Host host;
+    final Activity activity;
+    final AndroidBridge bridge;
+    final Host host;
     private Dialog activeDialog;
     private final java.util.ArrayDeque<Runnable> backStack = new java.util.ArrayDeque<>();
     private int lastSettingsScrollY = 0;
     private boolean isNavigatingSheets = false;
 
-    private static final PathInterpolator ENTER_INTERP = new PathInterpolator(0.18f, 0.90f, 0.20f, 1.0f);
-    private static final PathInterpolator EXIT_INTERP = new PathInterpolator(0.40f, 0.0f, 1.0f, 1.0f);
-
-    private static final class DismissibleDialog extends Dialog {
-        private final float density;
-        private final int screenHeightPx;
-        private final int bottomEdgePx;
-        private final int swipeUpThresholdPx;
-        private final int swipeDownThresholdPx;
-        private final int topHandleBandPx;
-        private float downRawY;
-        private float downRawX;
-        private boolean startedAtBottomEdge;
-        private boolean startedOnTopHandle;
-        private boolean draggingTopHandle;
-        private boolean isDismissing;
-        private View animatedRoot;
-        private Runnable onBackAction;
-        private Runnable onHomeSwipeAction;
-
-        DismissibleDialog(Activity activity, int themeResId) {
-            super(activity, themeResId);
-            this.density = activity.getResources().getDisplayMetrics().density;
-            this.screenHeightPx = activity.getResources().getDisplayMetrics().heightPixels;
-            this.bottomEdgePx = Math.round(44f * density);
-            this.swipeUpThresholdPx = Math.round(36f * density);
-            this.swipeDownThresholdPx = Math.round(56f * density);
-            this.topHandleBandPx = Math.round(96f * density);
-        }
-
-        void setAnimatedRoot(View v) {
-            this.animatedRoot = v;
-        }
-
-        void setOnBackAction(Runnable action) {
-            this.onBackAction = action;
-        }
-
-        void setOnHomeSwipeAction(Runnable action) {
-            this.onHomeSwipeAction = action;
-        }
-
-        @Override
-        public void onBackPressed() {
-            if (isDismissing) return;
-            if (onBackAction != null) {
-                onBackAction.run();
-            } else {
-                dismiss();
-            }
-        }
-
-        void playEnterAnimation() {
-            if (animatedRoot == null || isDismissing) return;
-            animatedRoot.animate().cancel();
-            animatedRoot.setAlpha(0f);
-            animatedRoot.setTranslationY(34f * density);
-            animatedRoot.setScaleX(0.975f);
-            animatedRoot.setScaleY(0.975f);
-            animatedRoot.animate()
-                    .alpha(1f)
-                    .translationY(0f)
-                    .scaleX(1f)
-                    .scaleY(1f)
-                    .setDuration(235)
-                    .setInterpolator(ENTER_INTERP)
-                    .withLayer()
-                    .start();
-        }
-
-        void dismissImmediate() {
-            isDismissing = true;
-            if (animatedRoot != null) {
-                animatedRoot.animate().cancel();
-            }
-            try {
-                super.dismiss();
-            } catch (Throwable ignored) {}
-        }
-
-        @Override
-        public void dismiss() {
-            if (isDismissing) return;
-            if (animatedRoot == null || !isShowing()) {
-                isDismissing = true;
-                try {
-                    super.dismiss();
-                } catch (Throwable ignored) {}
-                return;
-            }
-            isDismissing = true;
-            animatedRoot.animate().cancel();
-            animatedRoot.animate()
-                    .alpha(0f)
-                    .translationY(28f * density)
-                    .scaleX(0.98f)
-                    .scaleY(0.98f)
-                    .setDuration(165)
-                    .setInterpolator(EXIT_INTERP)
-                    .withLayer()
-                    .withEndAction(() -> {
-                        try {
-                            super.dismiss();
-                        } catch (Throwable ignored) {}
-                    })
-                    .start();
-        }
-
-        @Override
-        public void onWindowFocusChanged(boolean hasFocus) {
-            super.onWindowFocusChanged(hasFocus);
-            if (hasFocus) {
-                boolean hideStatus = false;
-                try {
-                    JSONObject cfg = new JSONObject(NativeEngine.nativeGetConfigJson());
-                    hideStatus = cfg.optBoolean("hide_status_bar", false);
-                } catch (Throwable ignored) {}
-                HomeActivity.applyStatusBarVisibility(getWindow(), hideStatus);
-            }
-        }
-
-        @Override
-        public boolean dispatchTouchEvent(MotionEvent ev) {
-            if (isDismissing) return true;
-            int action = ev.getActionMasked();
-            if (action == MotionEvent.ACTION_DOWN) {
-                downRawX = ev.getRawX();
-                downRawY = ev.getRawY();
-                startedAtBottomEdge = downRawY >= (screenHeightPx - bottomEdgePx);
-                startedOnTopHandle = false;
-                draggingTopHandle = false;
-                Window w = getWindow();
-                if (w != null) {
-                    View decor = w.getDecorView();
-                    int[] loc = new int[2];
-                    decor.getLocationOnScreen(loc);
-                    int localY = Math.round(downRawY) - loc[1];
-                    startedOnTopHandle = localY >= 0 && localY <= topHandleBandPx;
-                }
-            } else if (action == MotionEvent.ACTION_MOVE) {
-                float dy = ev.getRawY() - downRawY;
-                float dx = Math.abs(ev.getRawX() - downRawX);
-                if (startedAtBottomEdge && dy < -swipeUpThresholdPx && Math.abs(dy) > dx * 1.15f) {
-                    startedAtBottomEdge = false;
-                    if (onHomeSwipeAction != null) {
-                        onHomeSwipeAction.run();
-                    } else {
-                        dismiss();
-                    }
-                    return true;
-                }
-                if (startedOnTopHandle && dy > 8f * density && dy > dx * 1.15f && animatedRoot != null) {
-                    draggingTopHandle = true;
-                    animatedRoot.setTranslationY(dy * 0.52f);
-                    animatedRoot.setAlpha(1f - Math.min(0.32f, dy / (screenHeightPx * 0.55f)));
-                }
-                if (startedOnTopHandle && dy > swipeDownThresholdPx && Math.abs(dy) > dx * 1.25f) {
-                    startedOnTopHandle = false;
-                    draggingTopHandle = false;
-                    dismiss();
-                    return true;
-                }
-            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                if (draggingTopHandle && animatedRoot != null && !isDismissing) {
-                    animatedRoot.animate()
-                            .translationY(0f)
-                            .alpha(1f)
-                            .setDuration(200)
-                            .setInterpolator(ENTER_INTERP)
-                            .start();
-                }
-                startedAtBottomEdge = false;
-                startedOnTopHandle = false;
-                draggingTopHandle = false;
-            }
-            return super.dispatchTouchEvent(ev);
-        }
-    }
 
     public boolean dismissActiveSheet() {
         backStack.clear();
@@ -280,7 +104,7 @@ public final class SheetsController {
         }
     }
 
-    private void openSubSheet(Runnable parentReopen, Runnable openChild) {
+    void openSubSheet(Runnable parentReopen, Runnable openChild) {
         backStack.push(parentReopen);
         isNavigatingSheets = true;
         try {
@@ -293,16 +117,16 @@ public final class SheetsController {
     private Dialog trackDialog(Dialog d) {
         if (activeDialog != null && activeDialog.isShowing()) {
             try {
-                if (activeDialog instanceof DismissibleDialog) {
-                    ((DismissibleDialog) activeDialog).dismissImmediate();
+                if (activeDialog instanceof SheetUiKit.DismissibleDialog) {
+                    ((SheetUiKit.DismissibleDialog) activeDialog).dismissImmediate();
                 } else {
                     activeDialog.dismiss();
                 }
             } catch (Throwable ignored) {}
         }
         activeDialog = null;
-        if (d instanceof DismissibleDialog) {
-            DismissibleDialog dd = (DismissibleDialog) d;
+        if (d instanceof SheetUiKit.DismissibleDialog) {
+            SheetUiKit.DismissibleDialog dd = (SheetUiKit.DismissibleDialog) d;
             dd.setOnBackAction(this::navigateBack);
             dd.setOnHomeSwipeAction(this::dismissActiveSheet);
         }
@@ -336,83 +160,18 @@ public final class SheetsController {
         this.host = host;
     }
 
-    private static String tr(String en, String vi) {
-        return I18n.t(en, vi);
+    static String tr(String en, String vi) {
+        return SheetUiKit.tr(en, vi);
     }
 
-    private int dp(float v) {
-        return Math.round(v * activity.getResources().getDisplayMetrics().density);
+    int dp(float v) {
+        return SheetUiKit.dp(activity, v);
     }
 
-    private static final class Pal {
-        int surface = 0xF2161B24;
-        int elevated = 0xFF202735;
-        int text = 0xFFF8FAFC;
-        int sub = 0xC8CBD5E1;
-        int accent = 0xFF64B5F6;
-        int accentText = 0xFF64B5F6;
-        int accentOn = 0xFF0F172A;
-        int divider = 0x26FFFFFF;
-    }
 
-    private static double relativeLuminance(int argb) {
-        double r = ((argb >> 16) & 0xFF) / 255.0;
-        double g = ((argb >> 8) & 0xFF) / 255.0;
-        double b = (argb & 0xFF) / 255.0;
-        r = r <= 0.03928 ? r / 12.92 : Math.pow((r + 0.055) / 1.055, 2.4);
-        g = g <= 0.03928 ? g / 12.92 : Math.pow((g + 0.055) / 1.055, 2.4);
-        b = b <= 0.03928 ? b / 12.92 : Math.pow((b + 0.055) / 1.055, 2.4);
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    }
+    SheetUiKit.Pal palette() { return SheetUiKit.palette(); }
 
-    private static double contrastRatio(int c1, int c2) {
-        double l1 = relativeLuminance(c1);
-        double l2 = relativeLuminance(c2);
-        double hi = Math.max(l1, l2);
-        double lo = Math.min(l1, l2);
-        return (hi + 0.05) / (lo + 0.05);
-    }
-
-    private static int blendRgb(int c1, int c2, float t) {
-        int r = Math.round(((c1 >> 16) & 0xFF) * (1f - t) + ((c2 >> 16) & 0xFF) * t);
-        int g = Math.round(((c1 >> 8) & 0xFF) * (1f - t) + ((c2 >> 8) & 0xFF) * t);
-        int b = Math.round((c1 & 0xFF) * (1f - t) + (c2 & 0xFF) * t);
-        return 0xFF000000 | (r << 16) | (g << 8) | b;
-    }
-
-    private static int ensureContrast(int accent, int bgSurface) {
-        int solidBg = bgSurface | 0xFF000000;
-        int solidAccent = accent | 0xFF000000;
-        if (contrastRatio(solidAccent, solidBg) >= 3.2) {
-            return solidAccent;
-        }
-        int target = relativeLuminance(solidBg) > 0.5 ? 0xFF0F172A : 0xFFF8FAFC;
-        for (int step = 1; step <= 20; step++) {
-            int candidate = blendRgb(solidAccent, target, step / 20f);
-            if (contrastRatio(candidate, solidBg) >= 4.2) {
-                return candidate;
-            }
-        }
-        return target;
-    }
-
-    private Pal palette() {
-        Pal p = new Pal();
-        try {
-            JSONObject o = new JSONObject(NativeEngine.nativeGetPaletteJson());
-            p.surface = (int) o.optLong("surface", p.surface);
-            p.elevated = (int) o.optLong("surface_elevated", p.elevated);
-            p.text = (int) o.optLong("text_primary", p.text);
-            p.sub = (int) o.optLong("text_secondary", p.sub);
-            p.accent = (int) o.optLong("accent", p.accent);
-            p.accentOn = (int) o.optLong("accent_on", p.accentOn);
-            p.divider = (int) o.optLong("divider", p.divider);
-            p.accentText = ensureContrast(p.accent, p.surface);
-        } catch (Throwable ignored) {}
-        return p;
-    }
-
-    private JSONObject readConfig() {
+    JSONObject readConfig() {
         try {
             return new JSONObject(NativeEngine.nativeGetConfigJson());
         } catch (Throwable t) {
@@ -420,101 +179,45 @@ public final class SheetsController {
         }
     }
 
-    private void commitConfig(JSONObject cfg, boolean iconsChanged) {
+    void commitConfig(JSONObject cfg, boolean iconsChanged) {
         NativeEngine.nativeUpdateConfigJson(cfg.toString());
         NativeEngine.saveConfigToDisk(activity);
         host.onStateMutated(iconsChanged);
     }
 
-    @SuppressWarnings("deprecation")
-    private void configureDialogWindow(Dialog d, Window w, boolean lightSurface, boolean showSoftKeyboard) {
-        if (w == null) return;
-        w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
-        w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        w.setStatusBarColor(Color.TRANSPARENT);
-        w.setNavigationBarColor(Color.TRANSPARENT);
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-            WindowManager.LayoutParams lp = w.getAttributes();
-            lp.layoutInDisplayCutoutMode = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R
-                    ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-                    : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-            w.setAttributes(lp);
-        }
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-            w.setDecorFitsSystemWindows(false);
-        }
-        int softInput = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
-        if (showSoftKeyboard) {
-            softInput |= WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE;
-        }
-        w.setWindowAnimations(0);
-        w.setSoftInputMode(softInput);
-        d.setOnShowListener(dialog -> {
-            boolean hideStatus = isHideStatusBarEnabled();
-            HomeActivity.applyStatusBarVisibility(w, hideStatus);
-            w.getDecorView().post(() -> HomeActivity.applyStatusBarVisibility(w, isHideStatusBarEnabled()));
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                android.view.WindowInsetsController ctrl = w.getInsetsController();
-                if (ctrl != null) {
-                    int mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                            | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-                    ctrl.setSystemBarsAppearance(lightSurface ? mask : 0, mask);
-                }
-            }
-            if (dialog instanceof DismissibleDialog) {
-                ((DismissibleDialog) dialog).playEnterAnimation();
-            }
-        });
+    private void configureDialogWindow(Dialog d, Window w, boolean lightSurface, boolean showSoftKeyboard, boolean isFloatingCard) {
+        SheetUiKit.configureDialogWindow(
+                activity, d, w, lightSurface, showSoftKeyboard, isFloatingCard,
+                () -> HomeActivity.applyStatusBarVisibility(w, isHideStatusBarEnabled()));
     }
 
-    private Dialog buildSheetDialog(View content, boolean topAligned) {
-        Pal p = palette();
-        DismissibleDialog d = new DismissibleDialog(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
+    Dialog buildSheetDialog(View content, boolean topAligned) {
+        SheetUiKit.Pal p = palette();
+        SheetUiKit.DismissibleDialog d = new SheetUiKit.DismissibleDialog(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         d.setContentView(content);
         d.setAnimatedRoot(content);
-        final boolean lightSurface = relativeLuminance(p.surface | 0xFF000000) > 0.5;
-        configureDialogWindow(d, d.getWindow(), lightSurface, false);
+        final boolean lightSurface = SheetUiKit.relativeLuminance(p.surface | 0xFF000000) > 0.5;
+        configureDialogWindow(d, d.getWindow(), lightSurface, false, false);
         return trackDialog(d);
     }
 
-    private LinearLayout cardContainer(Pal p) {
+    LinearLayout cardContainer(SheetUiKit.Pal p) {
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor((p.surface & 0x00FFFFFF) | 0xF4000000);
+        root.setBackgroundColor(SheetUiKit.sheetSurfaceColor(activity, p.surface, false));
         root.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         root.setPadding(dp(20), dp(44), dp(20), dp(20));
-        root.setOnApplyWindowInsetsListener((v, insets) -> {
-            int topPad = dp(16);
-            int botPad = dp(16);
-            int leftPad = dp(20);
-            int rightPad = dp(20);
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                android.graphics.Insets sys = insets.getInsets(
-                        android.view.WindowInsets.Type.systemBars()
-                                | android.view.WindowInsets.Type.displayCutout()
-                                | android.view.WindowInsets.Type.ime());
-                topPad = sys.top + dp(12);
-                botPad = sys.bottom + dp(16);
-                leftPad = sys.left + dp(20);
-                rightPad = sys.right + dp(20);
-            } else {
-                topPad = insets.getSystemWindowInsetTop() + dp(12);
-                botPad = insets.getSystemWindowInsetBottom() + dp(16);
-            }
-            v.setPadding(leftPad, topPad, rightPad, botPad);
-            return insets;
-        });
+        SheetUiKit.applySystemBarInsetsPadding(root, 12, 16, 20, activity);
         return root;
     }
 
-    private View wrapInMarginFrame(View inner) {
+    View wrapInMarginFrame(View inner) {
         return inner;
     }
 
-    private ScrollView fullHeightScroll(LinearLayout inner) {
+    ScrollView fullHeightScroll(LinearLayout inner) {
         ScrollView scroll = new ScrollView(activity);
         scroll.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -523,51 +226,12 @@ public final class SheetsController {
         return scroll;
     }
 
-    private static final class FloatingCardSheet {
-        final Dialog dialog;
-        final LinearLayout card;
-
-        FloatingCardSheet(Dialog dialog, LinearLayout card) {
-            this.dialog = dialog;
-            this.card = card;
-        }
-    }
-
-    private FloatingCardSheet createFloatingCard(Pal p) {
-        FrameLayout backdrop = new FrameLayout(activity);
-        backdrop.setBackgroundColor(0x66000000);
-        backdrop.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        backdrop.setPadding(dp(16), dp(42), dp(16), dp(16));
-        backdrop.setOnApplyWindowInsetsListener((v, insets) -> {
-            int topPad = dp(16);
-            int botPad = dp(16);
-            int leftPad = dp(16);
-            int rightPad = dp(16);
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                android.graphics.Insets sys = insets.getInsets(
-                        android.view.WindowInsets.Type.systemBars()
-                                | android.view.WindowInsets.Type.displayCutout()
-                                | android.view.WindowInsets.Type.ime());
-                topPad = sys.top + dp(14);
-                botPad = sys.bottom + dp(16);
-                leftPad = sys.left + dp(16);
-                rightPad = sys.right + dp(16);
-            } else {
-                topPad = insets.getSystemWindowInsetTop() + dp(14);
-                botPad = insets.getSystemWindowInsetBottom() + dp(16);
-            }
-            v.setPadding(leftPad, topPad, rightPad, botPad);
-            return insets;
-        });
+    SheetUiKit.FloatingCardSheet createFloatingCard(SheetUiKit.Pal p) {
+        FrameLayout backdrop = SheetUiKit.createBackdrop(activity, 14, 16, 16);
 
         LinearLayout card = new LinearLayout(activity);
         card.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable cardBg = new GradientDrawable();
-        cardBg.setColor((p.surface & 0x00FFFFFF) | 0xF5000000);
-        cardBg.setCornerRadius(dp(22));
-        cardBg.setStroke(dp(1), p.divider);
-        card.setBackground(cardBg);
+        card.setBackground(SheetUiKit.makeFloatingCardBg(activity, p));
         card.setElevation(dp(10));
         card.setPadding(dp(14), dp(14), dp(14), dp(14));
         card.setClickable(true);
@@ -575,18 +239,18 @@ public final class SheetsController {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP);
         backdrop.addView(card, cardLp);
 
-        DismissibleDialog dd = new DismissibleDialog(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
+        SheetUiKit.DismissibleDialog dd = new SheetUiKit.DismissibleDialog(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
         dd.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dd.setContentView(backdrop);
         dd.setAnimatedRoot(card);
         Dialog dlg = trackDialog(dd);
         backdrop.setOnClickListener(v -> dlg.dismiss());
-        final boolean lightSurface = relativeLuminance(p.surface | 0xFF000000) > 0.5;
-        configureDialogWindow(dlg, dlg.getWindow(), lightSurface, false);
-        return new FloatingCardSheet(dlg, card);
+        final boolean lightSurface = SheetUiKit.relativeLuminance(p.surface | 0xFF000000) > 0.5;
+        configureDialogWindow(dlg, dlg.getWindow(), lightSurface, false, true);
+        return new SheetUiKit.FloatingCardSheet(dlg, card);
     }
 
-    private ScrollView cappedWrapScroll(LinearLayout inner, int reserveDp) {
+    ScrollView cappedWrapScroll(LinearLayout inner, int reserveDp) {
         final int screenCap = Math.round(activity.getResources().getDisplayMetrics().heightPixels * 0.68f);
         ScrollView scroll = new ScrollView(activity) {
             @Override
@@ -606,16 +270,11 @@ public final class SheetsController {
         return scroll;
     }
 
-    private static Typeface weightTypeface(int weight) {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-            return Typeface.create(Typeface.SANS_SERIF, weight, false);
-        }
-        return weight >= 650
-                ? Typeface.create("sans-serif", Typeface.BOLD)
-                : Typeface.create("sans-serif-medium", Typeface.NORMAL);
+    static Typeface weightTypeface(int weight) {
+        return SheetUiKit.weightTypeface(weight);
     }
 
-    private View headerTitle(String text, Pal p) {
+    View headerTitle(String text, SheetUiKit.Pal p) {
         LinearLayout bar = new LinearLayout(activity);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -640,7 +299,7 @@ public final class SheetsController {
         return bar;
     }
 
-    private TextView sectionLabel(String text, Pal p) {
+    TextView sectionLabel(String text, SheetUiKit.Pal p) {
         TextView tv = new TextView(activity);
         tv.setText(text.toUpperCase(Locale.getDefault()));
         tv.setTextColor(p.text);
@@ -651,7 +310,7 @@ public final class SheetsController {
         return tv;
     }
 
-    private TextView pillButton(String label, int bgColor, int fgColor, View.OnClickListener onClick) {
+    TextView pillButton(String label, int bgColor, int fgColor, View.OnClickListener onClick) {
         TextView btn = new TextView(activity);
         btn.setText(label);
         btn.setTextColor(fgColor);
@@ -662,7 +321,7 @@ public final class SheetsController {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(bgColor);
         bg.setCornerRadius(dp(14));
-        if (relativeLuminance(bgColor | 0xFF000000) > 0.85) {
+        if (SheetUiKit.relativeLuminance(bgColor | 0xFF000000) > 0.85) {
             bg.setStroke(dp(1), 0x330F172A);
         }
         btn.setBackground(bg);
@@ -670,7 +329,7 @@ public final class SheetsController {
         return btn;
     }
 
-    private LinearLayout actionRow(String title, String subtitle, Pal p, View.OnClickListener onClick) {
+    LinearLayout actionRow(String title, String subtitle, SheetUiKit.Pal p, View.OnClickListener onClick) {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.VERTICAL);
         row.setPadding(dp(8), dp(11), dp(8), dp(11));
@@ -691,7 +350,7 @@ public final class SheetsController {
         return row;
     }
 
-    private LinearLayout appItemRow(String pkg, String label, String sub, Pal p, View.OnClickListener onClick) {
+    LinearLayout appItemRow(String pkg, String label, String sub, SheetUiKit.Pal p, View.OnClickListener onClick) {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -723,7 +382,7 @@ public final class SheetsController {
         return row;
     }
 
-    private LinearLayout toggleRow(String title, String subtitle, boolean checked, Pal p, ToggleListener listener) {
+    LinearLayout toggleRow(String title, String subtitle, boolean checked, SheetUiKit.Pal p, ToggleListener listener) {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -753,8 +412,8 @@ public final class SheetsController {
                 new int[] { android.R.attr.state_checked },
                 new int[] {}
         };
-        int trackOff = relativeLuminance(p.surface | 0xFF000000) > 0.5 ? 0x330F172A : 0x33FFFFFF;
-        int thumbOff = relativeLuminance(p.surface | 0xFF000000) > 0.5 ? 0xFFCBD5E1 : 0xFF94A3B8;
+        int trackOff = SheetUiKit.relativeLuminance(p.surface | 0xFF000000) > 0.5 ? 0x330F172A : 0x33FFFFFF;
+        int thumbOff = SheetUiKit.relativeLuminance(p.surface | 0xFF000000) > 0.5 ? 0xFFCBD5E1 : 0xFF94A3B8;
         sw.setThumbTintList(new ColorStateList(states, new int[] { p.accentText, thumbOff }));
         sw.setTrackTintList(new ColorStateList(states, new int[] { (p.accentText & 0x00FFFFFF) | 0x66000000, trackOff }));
         sw.setOnCheckedChangeListener((btn, isChecked) -> listener.onChanged(isChecked));
@@ -763,7 +422,7 @@ public final class SheetsController {
         return row;
     }
 
-    private interface ToggleListener {
+    interface ToggleListener {
         void onChanged(boolean checked);
     }
 
@@ -772,41 +431,12 @@ public final class SheetsController {
     // =========================================================================
     public void showSmartSearch() {
         backStack.clear();
-        Pal p = palette();
-        FrameLayout backdrop = new FrameLayout(activity);
-        backdrop.setBackgroundColor(0x66000000);
-        backdrop.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        backdrop.setPadding(dp(16), dp(42), dp(16), dp(12));
-        backdrop.setOnApplyWindowInsetsListener((v, insets) -> {
-            int topPad = dp(16);
-            int botPad = dp(12);
-            int leftPad = dp(16);
-            int rightPad = dp(16);
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                android.graphics.Insets sys = insets.getInsets(
-                        android.view.WindowInsets.Type.systemBars()
-                                | android.view.WindowInsets.Type.displayCutout()
-                                | android.view.WindowInsets.Type.ime());
-                topPad = sys.top + dp(14);
-                botPad = sys.bottom + dp(12);
-                leftPad = sys.left + dp(16);
-                rightPad = sys.right + dp(16);
-            } else {
-                topPad = insets.getSystemWindowInsetTop() + dp(14);
-                botPad = insets.getSystemWindowInsetBottom() + dp(12);
-            }
-            v.setPadding(leftPad, topPad, rightPad, botPad);
-            return insets;
-        });
+        SheetUiKit.Pal p = SheetUiKit.palette();
+        FrameLayout backdrop = SheetUiKit.createBackdrop(activity, 14, 12, 16);
 
         LinearLayout card = new LinearLayout(activity);
         card.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable cardBg = new GradientDrawable();
-        cardBg.setColor((p.surface & 0x00FFFFFF) | 0xF5000000);
-        cardBg.setCornerRadius(dp(22));
-        cardBg.setStroke(dp(1), p.divider);
-        card.setBackground(cardBg);
+        card.setBackground(SheetUiKit.makeFloatingCardBg(activity, p));
         card.setElevation(dp(10));
         card.setPadding(dp(12), dp(12), dp(12), dp(12));
         card.setClickable(true);
@@ -814,14 +444,14 @@ public final class SheetsController {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP);
         backdrop.addView(card, cardLp);
 
-        DismissibleDialog dd = new DismissibleDialog(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
+        SheetUiKit.DismissibleDialog dd = new SheetUiKit.DismissibleDialog(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
         dd.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dd.setContentView(backdrop);
         dd.setAnimatedRoot(card);
         Dialog dlg = trackDialog(dd);
         backdrop.setOnClickListener(v -> dlg.dismiss());
-        final boolean lightSurface = relativeLuminance(p.surface | 0xFF000000) > 0.5;
-        configureDialogWindow(dlg, dlg.getWindow(), lightSurface, true);
+        final boolean lightSurface = SheetUiKit.relativeLuminance(p.surface | 0xFF000000) > 0.5;
+        configureDialogWindow(dlg, dlg.getWindow(), lightSurface, true, true);
 
         LinearLayout searchBar = new LinearLayout(activity);
         searchBar.setOrientation(LinearLayout.HORIZONTAL);
@@ -889,15 +519,18 @@ public final class SheetsController {
         scroll.addView(list);
         card.addView(scroll);
 
+        final JSONObject[] topHitRef = new JSONObject[1];
+        final boolean[] enterConsumed = new boolean[] { false };
         final Runnable[] renderRef = new Runnable[1];
         renderRef[0] = () -> {
             String raw = input.getText().toString();
             String q = raw.trim();
             clearBtn.setVisibility(raw.isEmpty() ? View.GONE : View.VISIBLE);
+            topHitRef[0] = null;
 
             if (card.isLaidOut()) {
                 TransitionManager.beginDelayedTransition(
-                        card, new ChangeBounds().setDuration(180).setInterpolator(ENTER_INTERP));
+                        card, new ChangeBounds().setDuration(180).setInterpolator(SheetUiKit.ENTER_INTERP));
             }
 
             list.removeAllViews();
@@ -908,9 +541,13 @@ public final class SheetsController {
 
             try {
                 JSONArray arr = new JSONArray(NativeEngine.nativeSearchJson(q));
+                if (arr.length() > 0) {
+                    topHitRef[0] = arr.getJSONObject(0);
+                }
                 for (int i = 0; i < arr.length(); i++) {
                     JSONObject item = arr.getJSONObject(i);
                     String kind = item.optString("kind");
+                    View addedRow = null;
                     switch (kind) {
                         case "Calculator": {
                             String expr = item.optString("expression");
@@ -922,16 +559,22 @@ public final class SheetsController {
                             bg.setCornerRadius(dp(14));
                             box.setBackground(bg);
                             box.setPadding(dp(14), dp(12), dp(14), dp(12));
+                            LinearLayout topLine = new LinearLayout(activity);
+                            topLine.setOrientation(LinearLayout.HORIZONTAL);
+                            topLine.setGravity(Gravity.CENTER_VERTICAL);
                             TextView tvRes = new TextView(activity);
                             tvRes.setText("= " + res);
                             tvRes.setTextColor(p.accentText);
                             tvRes.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
                             tvRes.setTypeface(Typeface.DEFAULT_BOLD);
+                            tvRes.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                            topLine.addView(tvRes);
+                            if (i == 0) topLine.addView(makeEnterBadge(p));
                             TextView tvExpr = new TextView(activity);
                             tvExpr.setText(expr + "  ·  " + tr("Tap to copy", "Chạm để sao chép"));
                             tvExpr.setTextColor(p.sub);
                             tvExpr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-                            box.addView(tvRes);
+                            box.addView(topLine);
                             box.addView(tvExpr);
                             box.setOnClickListener(v -> {
                                 ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
@@ -959,25 +602,30 @@ public final class SheetsController {
                                 return true;
                             });
                             list.addView(row);
+                            addedRow = row;
                             break;
                         }
                         case "Shortcut": {
                             String sid = item.optString("id");
                             String pkg = item.optString("package_name");
                             String lbl = item.optString("label");
-                            list.addView(actionRow(lbl, tr("App shortcut · ", "Lối tắt · ") + pkg, p, v -> {
+                            LinearLayout row = actionRow(lbl, tr("App shortcut · ", "Lối tắt · ") + pkg, p, v -> {
                                 dd.dismissImmediate();
                                 bridge.launchShortcut(pkg, sid);
-                            }));
+                            });
+                            list.addView(row);
+                            addedRow = row;
                             break;
                         }
                         case "Contact": {
                             String name = item.optString("name");
                             String phone = item.optString("phone");
-                            list.addView(actionRow(name, phone + " · " + tr("Tap to call", "Chạm để gọi"), p, v -> {
+                            LinearLayout row = actionRow(name, phone + " · " + tr("Tap to call", "Chạm để gọi"), p, v -> {
                                 dd.dismissImmediate();
                                 bridge.dialContact(phone);
-                            }));
+                            });
+                            list.addView(row);
+                            addedRow = row;
                             break;
                         }
                         case "WebSearch": {
@@ -987,11 +635,46 @@ public final class SheetsController {
                             String lbl = I18n.isVi()
                                     ? "⌕  Tìm \"" + query + "\" trên " + engine
                                     : "⌕  Search \"" + query + "\" on " + engine;
-                            list.addView(actionRow(lbl, url, p, v -> {
+                            LinearLayout row = actionRow(lbl, url, p, v -> {
                                 dd.dismissImmediate();
                                 bridge.openUrl(url);
-                            }));
+                            });
+                            list.addView(row);
+                            addedRow = row;
                             break;
+                        }
+                    }
+                    if (i == 0 && addedRow instanceof LinearLayout) {
+                        LinearLayout top = (LinearLayout) addedRow;
+                        GradientDrawable hi = new GradientDrawable();
+                        hi.setColor((p.accent & 0x00FFFFFF) | 0x20000000);
+                        hi.setCornerRadius(dp(12));
+                        hi.setStroke(dp(1), (p.accentText & 0x00FFFFFF) | 0x44000000);
+                        top.setBackground(hi);
+                        if (top.getOrientation() == LinearLayout.HORIZONTAL) {
+                            View textChild = top.getChildCount() > 1 ? top.getChildAt(1) : null;
+                            if (textChild != null) {
+                                textChild.setLayoutParams(new LinearLayout.LayoutParams(
+                                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                            }
+                            top.addView(makeEnterBadge(p));
+                        } else {
+                            // Wrap vertical action row content beside the Enter badge
+                            LinearLayout wrap = new LinearLayout(activity);
+                            wrap.setOrientation(LinearLayout.HORIZONTAL);
+                            wrap.setGravity(Gravity.CENTER_VERTICAL);
+                            LinearLayout textCol = new LinearLayout(activity);
+                            textCol.setOrientation(LinearLayout.VERTICAL);
+                            textCol.setLayoutParams(new LinearLayout.LayoutParams(
+                                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                            while (top.getChildCount() > 0) {
+                                View c = top.getChildAt(0);
+                                top.removeViewAt(0);
+                                textCol.addView(c);
+                            }
+                            wrap.addView(textCol);
+                            wrap.addView(makeEnterBadge(p));
+                            top.addView(wrap);
                         }
                     }
                 }
@@ -1002,34 +685,101 @@ public final class SheetsController {
 
         input.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { renderRef[0].run(); }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                enterConsumed[0] = false;
+                renderRef[0].run();
+            }
             @Override public void afterTextChanged(Editable s) {}
         });
         input.setOnEditorActionListener((v, actionId, event) -> {
-            String q = input.getText().toString().trim();
-            if (q.isEmpty()) return false;
-            try {
-                JSONArray arr = new JSONArray(NativeEngine.nativeSearchJson(q));
-                if (arr.length() > 0) {
-                    JSONObject first = arr.getJSONObject(0);
-                    String k = first.optString("kind");
-                    if ("App".equals(k)) {
-                        dd.dismissImmediate();
-                        host.requestLaunchAppChecked(first.optString("package_name"), first.optString("activity_name"), false);
-                        return true;
-                    } else if ("WebSearch".equals(k)) {
-                        dd.dismissImmediate();
-                        bridge.openUrl(first.optString("url"));
-                        return true;
-                    }
+            boolean isSubmit = actionId == EditorInfo.IME_ACTION_SEARCH
+                    || actionId == EditorInfo.IME_ACTION_GO
+                    || actionId == EditorInfo.IME_ACTION_DONE
+                    || actionId == EditorInfo.IME_NULL
+                    || (event != null && event.getKeyCode() == android.view.KeyEvent.KEYCODE_ENTER);
+            if (!isSubmit) return false;
+            if (event != null && event.getAction() == android.view.KeyEvent.ACTION_UP) return true;
+            if (enterConsumed[0]) return true;
+            JSONObject first = topHitRef[0];
+            if (first == null) {
+                String q = input.getText().toString().trim();
+                if (q.isEmpty()) return false;
+                try {
+                    JSONArray arr = new JSONArray(NativeEngine.nativeSearchJson(q));
+                    if (arr.length() > 0) first = arr.getJSONObject(0);
+                } catch (Throwable ignored) {}
+            }
+            if (first != null && launchSearchResult(dd, first)) {
+                enterConsumed[0] = true;
+                return true;
+            }
+            return false;
+        });
+        input.setOnKeyListener((v, keyCode, event) -> {
+            if (keyCode == android.view.KeyEvent.KEYCODE_ENTER && event.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+                if (enterConsumed[0]) return true;
+                JSONObject first = topHitRef[0];
+                if (first != null && launchSearchResult(dd, first)) {
+                    enterConsumed[0] = true;
+                    return true;
                 }
-            } catch (Throwable ignored) {}
+            }
             return false;
         });
 
         renderRef[0].run();
         dlg.show();
         input.requestFocus();
+    }
+
+    private TextView makeEnterBadge(SheetUiKit.Pal p) {
+        TextView badge = new TextView(activity);
+        badge.setText("↵");
+        badge.setTextColor(p.accentText);
+        badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        badge.setTypeface(SheetUiKit.weightTypeface(700));
+        badge.setGravity(Gravity.CENTER);
+        badge.setPadding(dp(7), dp(2), dp(7), dp(2));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor((p.accent & 0x00FFFFFF) | 0x26000000);
+        bg.setCornerRadius(dp(6));
+        badge.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.leftMargin = dp(8);
+        badge.setLayoutParams(lp);
+        return badge;
+    }
+
+    private boolean launchSearchResult(SheetUiKit.DismissibleDialog dd, JSONObject first) {
+        String k = first.optString("kind");
+        switch (k) {
+            case "App":
+                dd.dismissImmediate();
+                host.requestLaunchAppChecked(first.optString("package_name"), first.optString("activity_name"), false);
+                return true;
+            case "Calculator": {
+                String res = first.optString("result");
+                ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("calc", res));
+                Toast.makeText(activity, tr("Copied: ", "Đã sao chép: ") + res, Toast.LENGTH_SHORT).show();
+                return true;
+            }
+            case "Shortcut":
+                dd.dismissImmediate();
+                bridge.launchShortcut(first.optString("package_name"), first.optString("id"));
+                return true;
+            case "Contact":
+                dd.dismissImmediate();
+                bridge.dialContact(first.optString("phone"));
+                return true;
+            case "WebSearch":
+                dd.dismissImmediate();
+                bridge.openUrl(first.optString("url"));
+                return true;
+            default:
+                return false;
+        }
     }
 
     // =========================================================================
@@ -1041,7 +791,7 @@ public final class SheetsController {
     }
 
     private void showAppPopupInternal(String pkg) {
-        Pal p = palette();
+        SheetUiKit.Pal p = SheetUiKit.palette();
         JSONObject cfg = readConfig();
         AndroidBridge.LoadedApp found = null;
         for (AndroidBridge.LoadedApp a : bridge.cachedApps) {
@@ -1055,9 +805,9 @@ public final class SheetsController {
         String displayName = !customName.isEmpty() ? customName : (found != null ? found.label : pkg);
         String activityName = found != null ? found.activityName : "";
 
-        boolean isFav = jsonArrayContains(cfg.optJSONArray("favorites"), pkg);
-        boolean isHidden = jsonArrayContains(cfg.optJSONArray("hidden_apps"), pkg);
-        boolean isBatched = jsonArrayContains(cfg.optJSONArray("summary_batched_apps"), pkg);
+        boolean isFav = SheetUiKit.jsonArrayContains(cfg.optJSONArray("favorites"), pkg);
+        boolean isHidden = SheetUiKit.jsonArrayContains(cfg.optJSONArray("hidden_apps"), pkg);
+        boolean isBatched = SheetUiKit.jsonArrayContains(cfg.optJSONArray("summary_batched_apps"), pkg);
 
         LinearLayout card = cardContainer(p);
         Dialog dlg = buildSheetDialog(wrapInMarginFrame(card), false);
@@ -1125,19 +875,82 @@ public final class SheetsController {
         List<ShortcutInfo> shortcuts = bridge.getAppShortcuts(pkg);
         if (!shortcuts.isEmpty()) {
             body.addView(sectionLabel(tr("App Shortcuts", "Lối tắt ứng dụng"), p));
-            int max = Math.min(4, shortcuts.size());
-            for (int i = 0; i < max; i++) {
-                ShortcutInfo si = shortcuts.get(i);
+            int count = 0;
+            for (ShortcutInfo si : shortcuts) {
+                if (count >= 5) break;
+                if (!si.isEnabled()) continue;
                 CharSequence lbl = si.getShortLabel() != null ? si.getShortLabel() : si.getLongLabel();
                 if (lbl == null) continue;
-                body.addView(actionRow(lbl.toString(), null, p, v -> {
+                count++;
+                LinearLayout sRow = new LinearLayout(activity);
+                sRow.setOrientation(LinearLayout.HORIZONTAL);
+                sRow.setGravity(Gravity.CENTER_VERTICAL);
+                sRow.setPadding(dp(8), dp(9), dp(8), dp(9));
+                Bitmap iconBmp = bridge.getShortcutIconBitmap(si, dp(26));
+                if (iconBmp != null) {
+                    ImageView iv = new ImageView(activity);
+                    iv.setImageBitmap(iconBmp);
+                    LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(26), dp(26));
+                    ilp.rightMargin = dp(12);
+                    sRow.addView(iv, ilp);
+                } else {
+                    TextView dot = new TextView(activity);
+                    dot.setText("↗");
+                    dot.setTextColor(p.accentText);
+                    dot.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+                    dot.setGravity(Gravity.CENTER);
+                    GradientDrawable dbg = new GradientDrawable();
+                    dbg.setColor((p.accent & 0x00FFFFFF) | 0x22000000);
+                    dbg.setCornerRadius(dp(13));
+                    dot.setBackground(dbg);
+                    LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(26), dp(26));
+                    ilp.rightMargin = dp(12);
+                    sRow.addView(dot, ilp);
+                }
+                TextView tv = new TextView(activity);
+                tv.setText(lbl.toString());
+                tv.setTextColor(p.text);
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+                tv.setTypeface(SheetUiKit.weightTypeface(600));
+                sRow.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                final String shortcutId = si.getId();
+                sRow.setOnClickListener(v -> {
                     dlg.dismiss();
-                    bridge.launchShortcut(pkg, si.getId());
-                }));
+                    bridge.launchShortcut(pkg, shortcutId);
+                });
+                body.addView(sRow);
             }
         }
 
+        boolean isOrigIcon = SheetUiKit.jsonArrayContains(cfg.optJSONArray("original_icon_apps"), pkg);
         body.addView(sectionLabel(tr("Actions", "Thao tác"), p));
+        body.addView(toggleRow(
+                tr("Use original icon", "Dùng icon gốc"),
+                tr("Keep system icon for this app", "Giữ biểu tượng gốc của hệ thống cho ứng dụng này"),
+                isOrigIcon, p, checked -> {
+                    try {
+                        JSONObject c = readConfig();
+                        JSONArray arr = c.optJSONArray("original_icon_apps");
+                        JSONArray next = new JSONArray();
+                        if (arr != null) {
+                            for (int i = 0; i < arr.length(); i++) {
+                                String item = arr.optString(i, "");
+                                if (!item.isEmpty() && !item.equals(pkg)) next.put(item);
+                            }
+                        }
+                        if (checked) next.put(pkg);
+                        c.put("original_icon_apps", next);
+                        NativeEngine.nativeUpdateConfigJson(c.toString());
+                        NativeEngine.saveConfigToDisk(activity);
+                        bridge.invalidateSingleIcon(pkg);
+                        host.onStateMutated(false);
+                        // Refresh header icon immediately inside popup
+                        Bitmap refreshed = bridge.getProcessedIcon(pkg);
+                        if (refreshed != null && header.getChildCount() > 0 && header.getChildAt(0) instanceof ImageView) {
+                            ((ImageView) header.getChildAt(0)).setImageBitmap(refreshed);
+                        }
+                    } catch (Throwable ignored) {}
+                }));
         body.addView(actionRow(
                 isFav ? tr("Remove from Favorites", "Bỏ khỏi Yêu thích")
                         : tr("Add to Favorites", "Thêm vào Yêu thích"),
@@ -1190,7 +1003,7 @@ public final class SheetsController {
     // 3. USAGE BREAKER MINDFUL PAUSE DIALOG
     // =========================================================================
     public void showUsageBreakerPrompt(String pkg, String appLabel, int usedMins, int limitMins, int launches) {
-        Pal p = palette();
+        SheetUiKit.Pal p = SheetUiKit.palette();
         LinearLayout card = cardContainer(p);
         Dialog dlg = buildSheetDialog(wrapInMarginFrame(card), false);
 
@@ -1229,7 +1042,7 @@ public final class SheetsController {
     // =========================================================================
     public void showCalendarAgenda() {
         backStack.clear();
-        Pal p = palette();
+        SheetUiKit.Pal p = SheetUiKit.palette();
         LinearLayout card = cardContainer(p);
         Dialog dlg = buildSheetDialog(wrapInMarginFrame(card), false);
         card.addView(headerTitle(tr("Your Agenda", "Lịch trình của bạn"), p));
@@ -1299,8 +1112,8 @@ public final class SheetsController {
     }
 
     private void openNotificationOrLaunchApp(Dialog dlg, String key, String pkg) {
-        if (dlg instanceof DismissibleDialog) {
-            ((DismissibleDialog) dlg).dismissImmediate();
+        if (dlg instanceof SheetUiKit.DismissibleDialog) {
+            ((SheetUiKit.DismissibleDialog) dlg).dismissImmediate();
         } else if (dlg != null) {
             dlg.dismiss();
         }
@@ -1333,8 +1146,8 @@ public final class SheetsController {
     }
 
     private void showNotificationSummaryInternal() {
-        Pal p = palette();
-        FloatingCardSheet sheet = createFloatingCard(p);
+        SheetUiKit.Pal p = SheetUiKit.palette();
+        SheetUiKit.FloatingCardSheet sheet = createFloatingCard(p);
         Dialog dlg = sheet.dialog;
         LinearLayout card = sheet.card;
         card.addView(headerTitle(tr("Notification Summary", "Tóm tắt thông báo"), p));
@@ -1381,14 +1194,14 @@ public final class SheetsController {
     }
 
     private void showNotificationDetailInternal(String primaryKey, String pkg) {
-        Pal p = palette();
+        SheetUiKit.Pal p = SheetUiKit.palette();
         String appLabel = findAppLabel(pkg);
         String appAct = findAppActivity(pkg);
         List<MLauncherNotificationListener.NotificationDetail> items =
                 MLauncherNotificationListener.getNotificationsForPackage(pkg, primaryKey);
         final List<MLauncherNotificationListener.NotificationDetail> liveItems = new ArrayList<>(items);
 
-        FloatingCardSheet sheet = createFloatingCard(p);
+        SheetUiKit.FloatingCardSheet sheet = createFloatingCard(p);
         Dialog dlg = sheet.dialog;
         LinearLayout card = sheet.card;
 
@@ -1436,8 +1249,8 @@ public final class SheetsController {
         headerApp.addView(headerCol);
 
         headerApp.setOnClickListener(v -> {
-            if (dlg instanceof DismissibleDialog) {
-                ((DismissibleDialog) dlg).dismissImmediate();
+            if (dlg instanceof SheetUiKit.DismissibleDialog) {
+                ((SheetUiKit.DismissibleDialog) dlg).dismissImmediate();
             } else {
                 dlg.dismiss();
             }
@@ -1552,7 +1365,7 @@ public final class SheetsController {
                     }
                     if (card.isLaidOut()) {
                         TransitionManager.beginDelayedTransition(
-                                card, new ChangeBounds().setDuration(180).setInterpolator(ENTER_INTERP));
+                                card, new ChangeBounds().setDuration(180).setInterpolator(SheetUiKit.ENTER_INTERP));
                     }
                     body.removeView(box);
                     updateMeta.run();
@@ -1577,7 +1390,7 @@ public final class SheetsController {
     }
 
     public void showDirectReplyDialog(String notificationKey) {
-        Pal p = palette();
+        SheetUiKit.Pal p = SheetUiKit.palette();
         LinearLayout card = cardContainer(p);
         Dialog dlg = buildSheetDialog(wrapInMarginFrame(card), false);
         card.addView(headerTitle(tr("Quick Reply", "Trả lời nhanh"), p));
@@ -1612,7 +1425,7 @@ public final class SheetsController {
     }
 
     private void showSettingsInternal(boolean restoreScroll) {
-        Pal p = palette();
+        SheetUiKit.Pal p = SheetUiKit.palette();
         JSONObject cfg = readConfig();
         JSONObject theme = cfg.optJSONObject("theme");
         if (theme == null) theme = new JSONObject();
@@ -1634,7 +1447,7 @@ public final class SheetsController {
         body.addView(actionRow(tr("Edit Favorites", "Chỉnh sửa Yêu thích"),
                 tr("Pin, unpin & reorder home screen apps", "Ghim, bỏ ghim ứng dụng trên màn hình chính"), p, v -> {
                     lastSettingsScrollY = scroll.getScrollY();
-                    openSubSheet(() -> showSettingsInternal(true), this::showEditFavoritesSheet);
+                    openSubSheet(() -> showSettingsInternal(true), () -> FavoritesSheet.showEditFavoritesSheet(this));
                 }));
         body.addView(actionRow(tr("Hidden Apps", "Ứng dụng đã ẩn"),
                 tr("Manage apps hidden from your list", "Quản lý các ứng dụng ẩn khỏi danh sách"), p, v -> {
@@ -1683,11 +1496,11 @@ public final class SheetsController {
         // --- LOOK & THEMES ---
         body.addView(sectionLabel(tr("Look & Themes", "Giao diện & Chủ đề"), p));
         int curAppColor = (int) themeObj.optLong("app_name_color", 0L);
-        String curAppColorLabel = describeAppNameColor(curAppColor);
+        String curAppColorLabel = AppearanceSheets.describeAppNameColor(curAppColor);
         body.addView(actionRow(tr("Interface & Text Color", "Màu chữ & Giao diện"),
                 tr("Current: ", "Hiện tại: ") + curAppColorLabel + tr(" · Synced everywhere", " · Đồng bộ toàn bộ"), p, v -> {
                     lastSettingsScrollY = scroll.getScrollY();
-                    openSubSheet(() -> showSettingsInternal(true), () -> showAppNameColorPicker(cfg, themeObj));
+                    openSubSheet(() -> showSettingsInternal(true), () -> AppearanceSheets.showAppNameColorPicker(this, cfg, themeObj));
                 }));
         body.addView(actionRow(tr("Ready-Made Themes", "Chủ đề dựng sẵn"),
                 tr("Current: ", "Hiện tại: ") + I18n.optionLabel(themeObj.optString("preset", "AutoWallpaper")), p, v -> {
@@ -1708,19 +1521,19 @@ public final class SheetsController {
         body.addView(actionRow(tr("Icon Pack (Play Store)", "Gói biểu tượng (CH Play)"),
                 tr("Current: ", "Hiện tại: ") + bridge.getIconPackLabel(curPackPkg), p, v -> {
                     lastSettingsScrollY = scroll.getScrollY();
-                    openSubSheet(() -> showSettingsInternal(true), () -> showIconPackPicker(cfg, themeObj));
+                    openSubSheet(() -> showSettingsInternal(true), () -> AppearanceSheets.showIconPackPicker(this, cfg, themeObj));
                 }));
         int curIconColor = (int) themeObj.optLong("icon_color", 0L);
         body.addView(actionRow(tr("Icon Color", "Màu biểu tượng"),
-                tr("Current: ", "Hiện tại: ") + describeIconColor(curIconColor) + " · M Linear Gradient", p, v -> {
+                tr("Current: ", "Hiện tại: ") + AppearanceSheets.describeIconColor(curIconColor) + " · M Linear Gradient", p, v -> {
                     lastSettingsScrollY = scroll.getScrollY();
-                    openSubSheet(() -> showSettingsInternal(true), () -> showIconColorPicker(cfg, themeObj));
+                    openSubSheet(() -> showSettingsInternal(true), () -> AppearanceSheets.showIconColorPicker(this, cfg, themeObj));
                 }));
         String curShape = themeObj.optString("icon_shape", "System");
         body.addView(actionRow(tr("Icon Shape", "Hình dạng biểu tượng"),
                 tr("Current: ", "Hiện tại: ") + I18n.optionLabel(curShape), p, v -> {
                     lastSettingsScrollY = scroll.getScrollY();
-                    openSubSheet(() -> showSettingsInternal(true), () -> showIconShapePicker(cfg, themeObj));
+                    openSubSheet(() -> showSettingsInternal(true), () -> AppearanceSheets.showIconShapePicker(this, cfg, themeObj));
                 }));
         body.addView(actionRow(tr("Sync System Icons", "Đồng bộ biểu tượng hệ thống"),
                 bridge.getSystemIconSyncSummary() + tr(" · Tap to refresh", " · Chạm để làm mới"), p, v -> {
@@ -1761,7 +1574,7 @@ public final class SheetsController {
                         host.requestPickUnderlayWallpaper();
                     } else {
                         lastSettingsScrollY = scroll.getScrollY();
-                        openSubSheet(() -> showSettingsInternal(true), this::showUnderlayWallpaperOptions);
+                        openSubSheet(() -> showSettingsInternal(true), () -> AppearanceSheets.showUnderlayWallpaperOptions(this));
                     }
                 }));
         body.addView(sliderRow(tr("Dim Wallpaper (%)", "Làm tối hình nền (%)"), (int) (themeObj.optDouble("wallpaper_dim_alpha", 0.36) * 100), 0, 80, p, val -> {
@@ -1816,11 +1629,11 @@ public final class SheetsController {
                 }));
         int curHz = cfg.optInt("max_refresh_rate_hz", 144);
         int hwMaxHz = host.getHardwareMaxRefreshRateHz();
-        String hzLabel = describeRefreshRate(curHz, hwMaxHz);
+        String hzLabel = AppearanceSheets.describeRefreshRate(curHz, hwMaxHz);
         body.addView(actionRow(tr("Display Refresh Rate", "Tần số quét màn hình"),
                 hzLabel, p, v -> {
                     lastSettingsScrollY = scroll.getScrollY();
-                    openSubSheet(() -> showSettingsInternal(true), () -> showRefreshRatePicker(cfg));
+                    openSubSheet(() -> showSettingsInternal(true), () -> AppearanceSheets.showRefreshRatePicker(this, cfg));
                 }));
 
         // --- NOTIFICATIONS & DIGITAL WELLBEING ---
@@ -1924,9 +1737,7 @@ public final class SheetsController {
         try {
             android.content.pm.PackageInfo pi = activity.getPackageManager()
                     .getPackageInfo(activity.getPackageName(), 0);
-            long vCode = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P
-                    ? pi.getLongVersionCode()
-                    : pi.versionCode;
+            long vCode = SheetUiKit.getPackageVersionCode(pi);
             verLabel = "M Launcher v" + pi.versionName + " (Build " + vCode + ")";
         } catch (Throwable ignored) {}
         body.addView(actionRow(tr("Version", "Phiên bản"), verLabel, p, null));
@@ -1939,589 +1750,8 @@ public final class SheetsController {
         dlg.show();
     }
 
-    private void showIconPackPicker(JSONObject cfg, JSONObject themeObj) {
-        Pal p = palette();
-        String curPackPkg = themeObj.optString("icon_pack_package", "");
-        if ("null".equals(curPackPkg)) curPackPkg = "";
-
-        LinearLayout card = cardContainer(p);
-        Dialog dlg = buildSheetDialog(wrapInMarginFrame(card), false);
-        card.addView(headerTitle(tr("Icon Pack", "Gói biểu tượng"), p));
-
-        LinearLayout body = new LinearLayout(activity);
-        body.setOrientation(LinearLayout.VERTICAL);
-
-        body.addView(sectionLabel(tr("Default", "Mặc định"), p));
-        boolean isSysDefault = curPackPkg.isEmpty();
-        LinearLayout defRow = actionRow(
-                tr("System Default", "Mặc định hệ thống") + (isSysDefault ? "  ✓" : ""),
-                tr("Use your device's built-in app icons", "Dùng biểu tượng mặc định của máy"),
-                p, v -> {
-                    try {
-                        themeObj.put("icon_pack_package", JSONObject.NULL);
-                        cfg.put("theme", themeObj);
-                        commitConfig(cfg, true);
-                    } catch (Throwable ignored) {}
-                    dlg.dismiss();
-                });
-        if (isSysDefault && defRow.getChildCount() > 0 && defRow.getChildAt(0) instanceof TextView) {
-            TextView t = (TextView) defRow.getChildAt(0);
-            t.setTextColor(p.accentText);
-            t.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        }
-        body.addView(defRow);
-
-        // Built-in procedural vector icon pack
-        body.addView(sectionLabel(tr("Built-in", "Tích hợp sẵn"), p));
-        boolean isLinearGrad = AndroidBridge.BUILTIN_LINEAR_GRADIENT_PACK.equals(curPackPkg);
-        LinearLayout lgRow = new LinearLayout(activity);
-        lgRow.setOrientation(LinearLayout.HORIZONTAL);
-        lgRow.setGravity(Gravity.CENTER_VERTICAL);
-        lgRow.setPadding(dp(6), dp(10), dp(6), dp(10));
-
-        ImageView lgIcon = new ImageView(activity);
-        LinearLayout.LayoutParams lglp = new LinearLayout.LayoutParams(dp(34), dp(34));
-        lglp.rightMargin = dp(12);
-        lgIcon.setLayoutParams(lglp);
-        lgIcon.setImageBitmap(LinearGradientIconRenderer.renderPreviewIcon(dp(34)));
-        lgRow.addView(lgIcon);
-
-        LinearLayout lgCol = new LinearLayout(activity);
-        lgCol.setOrientation(LinearLayout.VERTICAL);
-        lgCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView lgTitle = new TextView(activity);
-        lgTitle.setText("M Linear Gradient" + (isLinearGrad ? "  ✓" : ""));
-        lgTitle.setTextColor(isLinearGrad ? p.accentText : p.text);
-        lgTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
-        if (isLinearGrad) lgTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        lgCol.addView(lgTitle);
-        TextView lgSub = new TextView(activity);
-        lgSub.setText(tr(
-                "Minimalist vector outline icons — dynamic colors from original app icons",
-                "Biểu tượng vector nét mảnh — tự trích xuất dải màu từ icon gốc của ứng dụng"));
-        lgSub.setTextColor(p.sub);
-        lgSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        lgCol.addView(lgSub);
-        lgRow.addView(lgCol);
-
-        lgRow.setOnClickListener(v -> {
-            try {
-                themeObj.put("icon_pack_package", AndroidBridge.BUILTIN_LINEAR_GRADIENT_PACK);
-                cfg.put("theme", themeObj);
-                commitConfig(cfg, true);
-            } catch (Throwable ignored) {}
-            dlg.dismiss();
-        });
-        body.addView(lgRow);
-
-        body.addView(sectionLabel(tr("Installed Play Store Packs", "Gói đã cài từ CH Play"), p));
-        List<AndroidBridge.InstalledIconPack> packs = bridge.listInstalledIconPacks();
-        if (packs.isEmpty()) {
-            body.addView(actionRow(
-                    tr("No Icon Packs installed yet", "Chưa có gói biểu tượng nào được cài"),
-                    tr("Install any standard Android Icon Pack from Google Play (e.g. Delta, Whicons, LineX, Pixel Icon Pack) then return here to apply it.",
-                            "Hãy cài gói biểu tượng chuẩn Android từ CH Play (vd: Delta, Whicons, LineX, Pixel Icon Pack) rồi quay lại đây để áp dụng."),
-                    p, null));
-        } else {
-            for (AndroidBridge.InstalledIconPack pack : packs) {
-                boolean selected = pack.packageName.equals(curPackPkg);
-                LinearLayout row = new LinearLayout(activity);
-                row.setOrientation(LinearLayout.HORIZONTAL);
-                row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(dp(6), dp(10), dp(6), dp(10));
-
-                ImageView iv = new ImageView(activity);
-                LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(34), dp(34));
-                ilp.rightMargin = dp(12);
-                iv.setLayoutParams(ilp);
-                if (pack.icon != null) iv.setImageDrawable(pack.icon);
-                row.addView(iv);
-
-                LinearLayout col = new LinearLayout(activity);
-                col.setOrientation(LinearLayout.VERTICAL);
-                col.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                TextView tv = new TextView(activity);
-                tv.setText(pack.label + (selected ? "  ✓" : ""));
-                tv.setTextColor(selected ? p.accentText : p.text);
-                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
-                if (selected) tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-                col.addView(tv);
-                TextView sv = new TextView(activity);
-                sv.setText(pack.packageName);
-                sv.setTextColor(p.sub);
-                sv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-                col.addView(sv);
-                row.addView(col);
-
-                final String pickedPkg = pack.packageName;
-                row.setOnClickListener(v -> {
-                    try {
-                        themeObj.put("icon_pack_package", pickedPkg);
-                        cfg.put("theme", themeObj);
-                        commitConfig(cfg, true);
-                    } catch (Throwable ignored) {}
-                    dlg.dismiss();
-                });
-                body.addView(row);
-            }
-        }
-
-        card.addView(fullHeightScroll(body));
-
-        LinearLayout footer = new LinearLayout(activity);
-        footer.setOrientation(LinearLayout.HORIZONTAL);
-        footer.setPadding(0, dp(12), 0, 0);
-        footer.addView(pillButton(
-                tr("Browse Icon Packs on Play Store", "Tìm gói biểu tượng trên CH Play"),
-                p.accent, p.accentOn, v -> {
-                    dlg.dismiss();
-                    bridge.openPlayStoreIconPackSearch();
-                }));
-        card.addView(footer);
-        dlg.show();
-    }
-
-    private static final class ShapePreviewView extends View {
-        private final String shapeName;
-        private final int fillColor;
-        private final int strokeColor;
-        private final float strokeWidthPx;
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-        ShapePreviewView(Context ctx, String shapeName, int fillColor, int strokeColor, float strokeWidthPx) {
-            super(ctx);
-            this.shapeName = shapeName;
-            this.fillColor = fillColor;
-            this.strokeColor = strokeColor;
-            this.strokeWidthPx = strokeWidthPx;
-        }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            super.onDraw(canvas);
-            float size = Math.min(getWidth(), getHeight());
-            if (size <= 0f) return;
-            Path path = AndroidBridge.buildIconShapePath(shapeName, size);
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(fillColor);
-            canvas.drawPath(path, paint);
-            if (strokeColor != 0 && strokeWidthPx > 0f) {
-                paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(strokeWidthPx);
-                paint.setColor(strokeColor);
-                canvas.drawPath(path, paint);
-            }
-        }
-    }
-
-    private void showIconShapePicker(JSONObject cfg, JSONObject themeObj) {
-        Pal p = palette();
-        String current = themeObj.optString("icon_shape", "System");
-        String[] shapes = new String[] {
-                "System", "Circle", "Square", "RoundedSquare", "Squircle", "Teardrop", "Hexagon"
-        };
-        String[] subs = new String[] {
-                tr("Keep device's native icon mask", "Giữ nguyên khung biểu tượng gốc của máy"),
-                tr("Smooth full circle icons", "Biểu tượng hình tròn gọn gàng"),
-                tr("Crisp flat square edges", "Biểu tượng vuông sắc nét"),
-                tr("Modern soft rounded corners", "Biểu tượng vuông bo góc hiện đại"),
-                tr("Continuous superellipse curve", "Đường cong siêu elip mượt mà"),
-                tr("Rounded top-left/right, subtle corner", "Bo tròn kết hợp góc nhọn tinh tế"),
-                tr("Geometric 6-sided honeycomb shape", "Biểu tượng lục giác 6 cạnh cá tính")
-        };
-
-        LinearLayout card = cardContainer(p);
-        Dialog dlg = buildSheetDialog(wrapInMarginFrame(card), false);
-        card.addView(headerTitle(tr("Icon Shape", "Hình dạng biểu tượng"), p));
-
-        LinearLayout body = new LinearLayout(activity);
-        body.setOrientation(LinearLayout.VERTICAL);
-        for (int i = 0; i < shapes.length; i++) {
-            final String picked = shapes[i];
-            boolean selected = picked.equals(current);
-
-            LinearLayout row = new LinearLayout(activity);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(8), dp(12), dp(8), dp(12));
-
-            int previewFill = selected ? p.accentText : p.elevated;
-            int previewStroke = selected ? p.accentText : (picked.equals("System") ? p.sub : p.divider);
-            float sw = selected ? dp(1.5f) : dp(1.2f);
-            ShapePreviewView preview = new ShapePreviewView(activity, picked, previewFill, previewStroke, sw);
-            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(dp(30), dp(30));
-            plp.rightMargin = dp(14);
-            row.addView(preview, plp);
-
-            LinearLayout col = new LinearLayout(activity);
-            col.setOrientation(LinearLayout.VERTICAL);
-            col.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            TextView tv = new TextView(activity);
-            tv.setText(I18n.optionLabel(picked) + (selected ? "  ✓" : ""));
-            tv.setTextColor(selected ? p.accentText : p.text);
-            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
-            if (selected) tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-            col.addView(tv);
-            TextView sv = new TextView(activity);
-            sv.setText(subs[i]);
-            sv.setTextColor(p.sub);
-            sv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-            col.addView(sv);
-            row.addView(col);
-
-            row.setOnClickListener(v -> {
-                try {
-                    themeObj.put("icon_shape", picked);
-                    cfg.put("theme", themeObj);
-                    commitConfig(cfg, true);
-                } catch (Throwable ignored) {}
-                dlg.dismiss();
-            });
-            body.addView(row);
-        }
-        card.addView(fullHeightScroll(body));
-        dlg.show();
-    }
-
-    private void showEditFavoritesSheet() {
-        Pal p = palette();
-        JSONObject initCfg = readConfig();
-        Set<String> initFavs = new HashSet<>();
-        JSONArray initArr = initCfg.optJSONArray("favorites");
-        if (initArr != null) {
-            for (int i = 0; i < initArr.length(); i++) initFavs.add(initArr.optString(i));
-        }
-
-        final java.util.Map<String, AndroidBridge.LoadedApp> appByPkg = new java.util.HashMap<>();
-        for (AndroidBridge.LoadedApp app : bridge.cachedApps) {
-            appByPkg.put(app.packageName, app);
-        }
-        final java.util.Map<String, CheckBox> checkBoxByPkg = new java.util.HashMap<>();
-        final boolean[] suppressCheck = new boolean[]{false};
-
-        LinearLayout card = cardContainer(p);
-        Dialog dlg = buildSheetDialog(wrapInMarginFrame(card), false);
-        card.addView(headerTitle(tr("Your Favorites", "Ứng dụng Yêu thích"), p));
-
-        final ScrollView scroll = new ScrollView(activity);
-        scroll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        LinearLayout body = new LinearLayout(activity);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(0, 0, 0, dp(16));
-        scroll.addView(body);
-        card.addView(scroll);
-
-        // --- SECTION 1: PINNED FAVORITES (DRAG ≡ OR TAP ↑ ↓) ---
-        TextView pinnedHeader = sectionLabel(tr("Pinned Favorites", "Đã ghim"), p);
-        pinnedHeader.setPadding(dp(8), dp(6), dp(8), dp(2));
-        body.addView(pinnedHeader);
-
-        TextView pinnedHint = new TextView(activity);
-        pinnedHint.setText(tr("Drag ≡ or tap ↑ ↓ to reorder on Home", "Kéo ≡ hoặc bấm ↑ ↓ để sắp xếp thứ tự hiển thị"));
-        pinnedHint.setTextColor(p.sub);
-        pinnedHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        pinnedHint.setPadding(dp(8), 0, dp(8), dp(8));
-        body.addView(pinnedHint);
-
-        final LinearLayout pinnedContainer = new LinearLayout(activity);
-        pinnedContainer.setOrientation(LinearLayout.VERTICAL);
-        body.addView(pinnedContainer);
-
-        final Runnable[] rebuildRef = new Runnable[1];
-        final Runnable[] rebuildImmediateRef = new Runnable[1];
-        final java.util.function.Consumer<Boolean> rebuildPinned = animate -> {
-            if (animate) {
-                try {
-                    ChangeBounds cb = new ChangeBounds();
-                    cb.setDuration(140);
-                    cb.setInterpolator(ENTER_INTERP);
-                    TransitionManager.beginDelayedTransition(pinnedContainer, cb);
-                } catch (Throwable ignored) {}
-            }
-            pinnedContainer.removeAllViews();
-
-            JSONObject cfg = readConfig();
-            JSONArray fa = cfg.optJSONArray("favorites");
-            final List<String> pinnedPkgs = new ArrayList<>();
-            final List<Integer> rawIndices = new ArrayList<>();
-            if (fa != null) {
-                for (int i = 0; i < fa.length(); i++) {
-                    String pkg = fa.optString(i);
-                    if (appByPkg.containsKey(pkg)) {
-                        pinnedPkgs.add(pkg);
-                        rawIndices.add(i);
-                    }
-                }
-            }
-
-            if (pinnedPkgs.isEmpty()) {
-                TextView empty = new TextView(activity);
-                empty.setText(tr("No favorites pinned yet. Pick apps below.", "Chưa ghim ứng dụng nào. Hãy chọn ở danh sách bên dưới."));
-                empty.setTextColor(p.sub);
-                empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-                empty.setPadding(dp(12), dp(12), dp(12), dp(12));
-                GradientDrawable ebg = new GradientDrawable();
-                ebg.setColor(p.elevated);
-                ebg.setCornerRadius(dp(14));
-                empty.setBackground(ebg);
-                pinnedContainer.addView(empty);
-                return;
-            }
-
-            final int count = pinnedPkgs.size();
-            for (int i = 0; i < count; i++) {
-                final int idx = i;
-                final String pkg = pinnedPkgs.get(i);
-                final AndroidBridge.LoadedApp app = appByPkg.get(pkg);
-
-                final LinearLayout row = new LinearLayout(activity);
-                row.setOrientation(LinearLayout.HORIZONTAL);
-                row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(dp(6), dp(6), dp(4), dp(6));
-                LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                rlp.topMargin = dp(4);
-                rlp.bottomMargin = dp(4);
-                row.setLayoutParams(rlp);
-
-                final GradientDrawable rowBg = new GradientDrawable();
-                rowBg.setColor(p.elevated);
-                rowBg.setCornerRadius(dp(14));
-                row.setBackground(rowBg);
-
-                // Drag handle (≡)
-                TextView handle = new TextView(activity);
-                handle.setText("≡");
-                handle.setTextColor(p.sub);
-                handle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
-                handle.setGravity(Gravity.CENTER);
-                handle.setLayoutParams(new LinearLayout.LayoutParams(dp(36), dp(36)));
-                handle.setOnTouchListener(new View.OnTouchListener() {
-                    int startIdx = -1;
-                    int curIdx = -1;
-                    float startRawY = 0f;
-                    float stepH = 1f;
-
-                    @Override
-                    public boolean onTouch(View hv, MotionEvent ev) {
-                        int act = ev.getActionMasked();
-                        if (act == MotionEvent.ACTION_DOWN) {
-                            scroll.requestDisallowInterceptTouchEvent(true);
-                            startIdx = pinnedContainer.indexOfChild(row);
-                            curIdx = startIdx;
-                            startRawY = ev.getRawY();
-                            stepH = Math.max(1f, row.getHeight() + dp(8));
-                            rowBg.setStroke(dp(1), p.accentText);
-                            row.setTranslationZ(dp(8));
-                            row.setElevation(dp(8));
-                            row.animate().scaleX(1.02f).scaleY(1.02f).alpha(0.95f).setDuration(90).start();
-                            return true;
-                        } else if (act == MotionEvent.ACTION_MOVE) {
-                            if (startIdx < 0) return false;
-                            float dy = ev.getRawY() - startRawY;
-                            row.setTranslationY(dy);
-
-                            int curCount = pinnedContainer.getChildCount();
-                            int targetIdx = startIdx + Math.round(dy / stepH);
-                            if (targetIdx < 0) targetIdx = 0;
-                            if (targetIdx >= curCount) targetIdx = curCount - 1;
-
-                            if (targetIdx != curIdx) {
-                                curIdx = targetIdx;
-                                hv.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
-                                for (int k = 0; k < curCount; k++) {
-                                    if (k == startIdx) continue;
-                                    View sib = pinnedContainer.getChildAt(k);
-                                    float shift = 0f;
-                                    if (startIdx < curIdx && k > startIdx && k <= curIdx) {
-                                        shift = -stepH;
-                                    } else if (curIdx < startIdx && k >= curIdx && k < startIdx) {
-                                        shift = stepH;
-                                    }
-                                    sib.animate().translationY(shift).setDuration(110).setInterpolator(ENTER_INTERP).start();
-                                }
-                            }
-                            return true;
-                        } else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
-                            scroll.requestDisallowInterceptTouchEvent(false);
-                            rowBg.setStroke(0, 0);
-                            row.setTranslationZ(0f);
-                            row.setElevation(0f);
-
-                            boolean didMove = act == MotionEvent.ACTION_UP
-                                    && startIdx >= 0
-                                    && curIdx >= 0
-                                    && curIdx != startIdx
-                                    && startIdx < rawIndices.size()
-                                    && curIdx < rawIndices.size();
-
-                            if (didMove) {
-                                int rawFrom = rawIndices.get(startIdx);
-                                int rawTo = rawIndices.get(curIdx);
-                                NativeEngine.nativeMoveFavorite(rawFrom, rawTo);
-                                NativeEngine.saveConfigToDisk(activity);
-                                host.onStateMutated(false);
-                                startIdx = -1;
-                                curIdx = -1;
-                                rebuildImmediateRef[0].run();
-                            } else {
-                                row.animate().translationY(0f).scaleX(1f).scaleY(1f).alpha(1f).setDuration(120).start();
-                                int curCount = pinnedContainer.getChildCount();
-                                for (int k = 0; k < curCount; k++) {
-                                    if (k == startIdx) continue;
-                                    pinnedContainer.getChildAt(k).animate().translationY(0f).setDuration(120).start();
-                                }
-                                startIdx = -1;
-                                curIdx = -1;
-                            }
-                            return true;
-                        }
-                        return false;
-                    }
-                });
-                row.addView(handle);
-
-                // App icon
-                ImageView iv = new ImageView(activity);
-                LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(30), dp(30));
-                ilp.rightMargin = dp(10);
-                iv.setLayoutParams(ilp);
-                Bitmap bmp = bridge.getProcessedIcon(pkg);
-                if (bmp != null) iv.setImageBitmap(bmp);
-                row.addView(iv);
-
-                // App label
-                TextView name = new TextView(activity);
-                name.setText(app != null ? app.label : pkg);
-                name.setTextColor(p.text);
-                name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
-                name.setTypeface(weightTypeface(600));
-                name.setSingleLine(true);
-                name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                name.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                row.addView(name);
-
-                // Move Up (↑)
-                TextView upBtn = new TextView(activity);
-                upBtn.setText("↑");
-                upBtn.setTextColor(p.text);
-                upBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
-                upBtn.setTypeface(weightTypeface(700));
-                upBtn.setGravity(Gravity.CENTER);
-                upBtn.setLayoutParams(new LinearLayout.LayoutParams(dp(34), dp(34)));
-                if (idx == 0) {
-                    upBtn.setAlpha(0.26f);
-                    upBtn.setEnabled(false);
-                } else {
-                    upBtn.setOnClickListener(v -> {
-                        v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
-                        NativeEngine.nativeMoveFavorite(rawIndices.get(idx), rawIndices.get(idx - 1));
-                        NativeEngine.saveConfigToDisk(activity);
-                        host.onStateMutated(false);
-                        rebuildRef[0].run();
-                    });
-                }
-                row.addView(upBtn);
-
-                // Move Down (↓)
-                TextView downBtn = new TextView(activity);
-                downBtn.setText("↓");
-                downBtn.setTextColor(p.text);
-                downBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
-                downBtn.setTypeface(weightTypeface(700));
-                downBtn.setGravity(Gravity.CENTER);
-                downBtn.setLayoutParams(new LinearLayout.LayoutParams(dp(34), dp(34)));
-                if (idx == count - 1) {
-                    downBtn.setAlpha(0.26f);
-                    downBtn.setEnabled(false);
-                } else {
-                    downBtn.setOnClickListener(v -> {
-                        v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
-                        NativeEngine.nativeMoveFavorite(rawIndices.get(idx), rawIndices.get(idx + 1));
-                        NativeEngine.saveConfigToDisk(activity);
-                        host.onStateMutated(false);
-                        rebuildRef[0].run();
-                    });
-                }
-                row.addView(downBtn);
-
-                // Unpin (×)
-                TextView removeBtn = new TextView(activity);
-                removeBtn.setText("×");
-                removeBtn.setTextColor(p.sub);
-                removeBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f);
-                removeBtn.setGravity(Gravity.CENTER);
-                removeBtn.setLayoutParams(new LinearLayout.LayoutParams(dp(34), dp(34)));
-                removeBtn.setOnClickListener(v -> {
-                    NativeEngine.nativeToggleFavorite(pkg);
-                    NativeEngine.saveConfigToDisk(activity);
-                    host.onStateMutated(false);
-                    CheckBox cb = checkBoxByPkg.get(pkg);
-                    if (cb != null) {
-                        suppressCheck[0] = true;
-                        cb.setChecked(false);
-                        suppressCheck[0] = false;
-                    }
-                    rebuildRef[0].run();
-                });
-                row.addView(removeBtn);
-
-                pinnedContainer.addView(row);
-            }
-        };
-        rebuildRef[0] = () -> rebuildPinned.accept(true);
-        rebuildImmediateRef[0] = () -> rebuildPinned.accept(false);
-        rebuildPinned.accept(false);
-
-        // --- SECTION 2: ALL APPS ---
-        body.addView(sectionLabel(tr("All Apps", "Tất cả ứng dụng"), p));
-
-        for (final AndroidBridge.LoadedApp app : bridge.cachedApps) {
-            LinearLayout row = new LinearLayout(activity);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(8), dp(7), dp(6), dp(7));
-
-            ImageView iv = new ImageView(activity);
-            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(28), dp(28));
-            ilp.rightMargin = dp(12);
-            iv.setLayoutParams(ilp);
-            Bitmap bmp = bridge.getProcessedIcon(app.packageName);
-            if (bmp != null) iv.setImageBitmap(bmp);
-            row.addView(iv);
-
-            TextView lbl = new TextView(activity);
-            lbl.setText(app.label);
-            lbl.setTextColor(p.text);
-            lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
-            lbl.setTypeface(weightTypeface(500));
-            lbl.setSingleLine(true);
-            lbl.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            lbl.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            row.addView(lbl);
-
-            final CheckBox cb = new CheckBox(activity);
-            cb.setButtonTintList(ColorStateList.valueOf(p.accentText));
-            cb.setChecked(initFavs.contains(app.packageName));
-            cb.setOnCheckedChangeListener((b, ch) -> {
-                if (suppressCheck[0]) return;
-                NativeEngine.nativeToggleFavorite(app.packageName);
-                NativeEngine.saveConfigToDisk(activity);
-                host.onStateMutated(false);
-                rebuildRef[0].run();
-            });
-            checkBoxByPkg.put(app.packageName, cb);
-            row.addView(cb);
-            row.setOnClickListener(v -> cb.toggle());
-
-            body.addView(row);
-        }
-
-        dlg.show();
-    }
-
     private void showHiddenAppsSheet() {
-        Pal p = palette();
+        SheetUiKit.Pal p = SheetUiKit.palette();
         JSONObject cfg = readConfig();
         JSONArray hidden = cfg.optJSONArray("hidden_apps");
         LinearLayout card = cardContainer(p);
@@ -2549,7 +1779,7 @@ public final class SheetsController {
     }
 
     private void showUsageRecapSheet() {
-        Pal p = palette();
+        SheetUiKit.Pal p = SheetUiKit.palette();
         LinearLayout card = cardContainer(p);
         Dialog dlg = buildSheetDialog(wrapInMarginFrame(card), false);
         card.addView(headerTitle(tr("Usage Recap (Today)", "Thống kê hôm nay"), p));
@@ -2580,10 +1810,31 @@ public final class SheetsController {
     }
 
     private void showBackupRestoreSheet() {
-        Pal p = palette();
+        SheetUiKit.Pal p = SheetUiKit.palette();
         LinearLayout card = cardContainer(p);
         Dialog dlg = buildSheetDialog(wrapInMarginFrame(card), false);
         card.addView(headerTitle(tr("Backup & Restore", "Sao lưu & Khôi phục"), p));
+
+        LinearLayout fileBtns = new LinearLayout(activity);
+        fileBtns.setOrientation(LinearLayout.HORIZONTAL);
+        fileBtns.setPadding(0, dp(4), 0, dp(14));
+        fileBtns.addView(pillButton(tr("Export .json File", "Xuất tệp .json"), p.accent, p.accentOn, v -> {
+            dlg.dismiss();
+            host.onRequestExportBackupFile();
+        }));
+        TextView importFileBtn = pillButton(tr("Import .json File", "Nhập tệp .json"), p.elevated, p.text, v -> {
+            dlg.dismiss();
+            host.onRequestImportBackupFile();
+        });
+        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        flp.leftMargin = dp(10);
+        fileBtns.addView(importFileBtn, flp);
+        card.addView(fileBtns);
+
+        TextView clipLabel = sectionLabel(tr("Or Clipboard JSON", "Hoặc sao chép / dán JSON"), p);
+        clipLabel.setPadding(dp(2), dp(2), dp(2), dp(6));
+        card.addView(clipLabel);
 
         EditText jsonBox = new EditText(activity);
         jsonBox.setText(NativeEngine.nativeCreateBackupJson(System.currentTimeMillis()));
@@ -2626,7 +1877,7 @@ public final class SheetsController {
     }
 
     private void showRenameDialog(String pkg, String current) {
-        Pal p = palette();
+        SheetUiKit.Pal p = SheetUiKit.palette();
         LinearLayout card = cardContainer(p);
         Dialog dlg = buildSheetDialog(wrapInMarginFrame(card), false);
         card.addView(headerTitle(tr("Rename App", "Đổi tên ứng dụng"), p));
@@ -2654,7 +1905,7 @@ public final class SheetsController {
     }
 
     private void showUsageBreakerPicker(String pkg, String label) {
-        Pal p = palette();
+        SheetUiKit.Pal p = SheetUiKit.palette();
         LinearLayout card = cardContainer(p);
         Dialog dlg = buildSheetDialog(wrapInMarginFrame(card), false);
         card.addView(headerTitle("Usage Breaker: " + label, p));
@@ -2694,216 +1945,9 @@ public final class SheetsController {
         dlg.show();
     }
 
-    private String describeAppNameColor(int argb) {
-        if (argb == 0) return tr("Auto (Follow theme)", "Tự động (Theo chủ đề)");
-        switch (argb) {
-            case 0xFFFFFFFF: return tr("Pure White", "Trắng tinh");
-            case 0xFF111827: return tr("Pitch Black", "Đen tuyền");
-            case 0xFF38BDF8: return tr("Sky Blue", "Xanh bầu trời");
-            case 0xFF2DD4BF: return tr("Aqua Teal", "Xanh ngọc");
-            case 0xFF4ADE80: return tr("Mint Green", "Xanh bạc hà");
-            case 0xFFFACC15: return tr("Sun Yellow", "Vàng nắng");
-            case 0xFFFB923C: return tr("Coral Orange", "Cam san hô");
-            case 0xFFFB7185: return tr("Rose Red", "Đỏ hoa hồng");
-            case 0xFFF472B6: return tr("Sakura Pink", "Hồng phấn");
-            case 0xFFC084FC: return tr("Lavender", "Tím oải hương");
-            default: return String.format(Locale.US, "#%06X", argb & 0x00FFFFFF);
-        }
-    }
-
-    private void showAppNameColorPicker(JSONObject cfg, JSONObject themeObj) {
-        Pal p = palette();
-        int current = (int) themeObj.optLong("app_name_color", 0L);
-
-        LinearLayout card = cardContainer(p);
-        Dialog dlg = buildSheetDialog(wrapInMarginFrame(card), false);
-        card.addView(headerTitle(tr("Interface & Text Color", "Màu chữ & Giao diện"), p));
-
-        int[] colors = new int[] {
-                0,
-                0xFFFFFFFF,
-                0xFF111827,
-                0xFF38BDF8,
-                0xFF2DD4BF,
-                0xFF4ADE80,
-                0xFFFACC15,
-                0xFFFB923C,
-                0xFFFB7185,
-                0xFFF472B6,
-                0xFFC084FC
-        };
-
-        ScrollView scroll = new ScrollView(activity);
-        scroll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        LinearLayout list = new LinearLayout(activity);
-        list.setOrientation(LinearLayout.VERTICAL);
-
-        for (int col : colors) {
-            LinearLayout row = new LinearLayout(activity);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(8), dp(10), dp(8), dp(10));
-
-            View dot = new View(activity);
-            GradientDrawable dg = new GradientDrawable();
-            dg.setShape(GradientDrawable.OVAL);
-            dg.setColor(col == 0 ? p.text : col);
-            dg.setStroke(dp(1.5f), p.divider);
-            dot.setBackground(dg);
-            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(24), dp(24));
-            dlp.rightMargin = dp(14);
-            row.addView(dot, dlp);
-
-            TextView tv = new TextView(activity);
-            String name = describeAppNameColor(col);
-            if (col == current) name = name + "  ✓";
-            tv.setText(name);
-            tv.setTextColor(col == current ? p.accentText : p.text);
-            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
-            row.addView(tv);
-
-            final int picked = col;
-            row.setOnClickListener(v -> {
-                try {
-                    themeObj.put("app_name_color", picked & 0xFFFFFFFFL);
-                    cfg.put("theme", themeObj);
-                    commitConfig(cfg, false);
-                } catch (Throwable ignored) {}
-                dlg.dismiss();
-            });
-            list.addView(row);
-        }
-        scroll.addView(list);
-        card.addView(scroll);
-
-        // Custom Hex input row (#RRGGBB)
-        card.addView(sectionLabel(tr("Custom Hex Color", "Mã màu Hex tùy chỉnh"), p));
-        LinearLayout hexRow = new LinearLayout(activity);
-        hexRow.setOrientation(LinearLayout.HORIZONTAL);
-        hexRow.setGravity(Gravity.CENTER_VERTICAL);
-
-        EditText hexInput = new EditText(activity);
-        hexInput.setHint("#FF6B6B");
-        if (current != 0) {
-            hexInput.setText(String.format(Locale.US, "#%06X", current & 0x00FFFFFF));
-        }
-        hexInput.setSingleLine(true);
-        hexInput.setTextColor(p.text);
-        hexInput.setHintTextColor(p.sub);
-        GradientDrawable inBg = new GradientDrawable();
-        inBg.setColor(p.elevated);
-        inBg.setCornerRadius(dp(12));
-        hexInput.setBackground(inBg);
-        hexInput.setPadding(dp(12), dp(10), dp(12), dp(10));
-        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        hlp.rightMargin = dp(10);
-        hexRow.addView(hexInput, hlp);
-
-        hexRow.addView(pillButton(tr("Apply", "Áp dụng"), p.accent, p.accentOn, v -> {
-            String raw = hexInput.getText().toString().trim();
-            if (!raw.startsWith("#")) raw = "#" + raw;
-            try {
-                int parsed = Color.parseColor(raw) | 0xFF000000;
-                themeObj.put("app_name_color", parsed & 0xFFFFFFFFL);
-                cfg.put("theme", themeObj);
-                commitConfig(cfg, false);
-                dlg.dismiss();
-            } catch (Throwable t) {
-                Toast.makeText(activity, tr("Invalid hex color (use #RRGGBB)", "Mã màu không hợp lệ (dùng dạng #RRGGBB)"), Toast.LENGTH_SHORT).show();
-            }
-        }));
-        card.addView(hexRow);
-        dlg.show();
-    }
-
-    private String describeRefreshRate(int hz, int hwMaxHz) {
-        String sel;
-        switch (hz) {
-            case 144: sel = tr("Up to 144 Hz (Ultra Smooth)", "Lên đến 144 Hz (Siêu mượt)"); break;
-            case 120: sel = "120 Hz"; break;
-            case 90: sel = "90 Hz"; break;
-            case 60: sel = tr("60 Hz (Battery Saver)", "60 Hz (Tiết kiệm pin)"); break;
-            case 0:
-            default: sel = tr("System Default", "Tự động theo hệ thống"); break;
-        }
-        return I18n.isVi()
-                ? ("Hiện tại: " + sel + " · Màn hình hỗ trợ tối đa " + hwMaxHz + " Hz")
-                : ("Current: " + sel + " · Display max: " + hwMaxHz + " Hz");
-    }
-
-    private void showRefreshRatePicker(JSONObject cfg) {
-        Pal p = palette();
-        int current = cfg.optInt("max_refresh_rate_hz", 144);
-        int hwMax = host.getHardwareMaxRefreshRateHz();
-        int[] values = new int[] { 144, 120, 90, 60, 0 };
-        String[] labels = new String[] {
-                tr("Up to 144 Hz (Ultra Smooth)", "Lên đến 144 Hz (Siêu mượt)"),
-                "120 Hz",
-                "90 Hz",
-                tr("60 Hz (Battery Saver)", "60 Hz (Tiết kiệm pin)"),
-                tr("System Default", "Tự động theo hệ thống")
-        };
-
-        LinearLayout card = cardContainer(p);
-        Dialog dlg = buildSheetDialog(wrapInMarginFrame(card), false);
-        card.addView(headerTitle(tr("Display Refresh Rate", "Tần số quét màn hình"), p));
-        TextView hint = new TextView(activity);
-        hint.setText(I18n.isVi()
-                ? ("Tần số quét tối đa phần cứng phát hiện được: " + hwMax + " Hz")
-                : ("Detected hardware maximum refresh rate: " + hwMax + " Hz"));
-        hint.setTextColor(p.sub);
-        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        hint.setPadding(dp(8), 0, dp(8), dp(8));
-        card.addView(hint);
-
-        LinearLayout body = new LinearLayout(activity);
-        body.setOrientation(LinearLayout.VERTICAL);
-        for (int i = 0; i < values.length; i++) {
-            final int val = values[i];
-            String title = labels[i] + (val == current ? "  ✓" : "");
-            body.addView(actionRow(title, null, p, v -> {
-                try {
-                    cfg.put("max_refresh_rate_hz", val);
-                    commitConfig(cfg, false);
-                } catch (Throwable ignored) {}
-                dlg.dismiss();
-            }));
-        }
-        card.addView(fullHeightScroll(body));
-        dlg.show();
-    }
-
-    private void showUnderlayWallpaperOptions() {
-        Pal p = palette();
-        FloatingCardSheet sheet = createFloatingCard(p);
-        Dialog dlg = sheet.dialog;
-        LinearLayout card = sheet.card;
-        card.addView(headerTitle(tr("Anti-Black Wallpaper", "Ảnh nền chống chớp đen"), p));
-        card.addView(actionRow(
-                tr("Pick another wallpaper image", "Chọn ảnh nền khác"),
-                tr("Opens Photo Picker · No storage permission required",
-                        "Mở bộ chọn ảnh hệ thống · Không cần quyền bộ nhớ"),
-                p, v -> {
-                    dlg.dismiss();
-                    host.requestPickUnderlayWallpaper();
-                }));
-        card.addView(actionRow(
-                tr("Turn off & restore system wallpaper", "Tắt & dùng lại hình nền hệ thống"),
-                tr("Removes cached underlay image", "Xoá lớp ảnh nền đệm của M Launcher"),
-                p, v -> {
-                    bridge.clearUnderlayWallpaper();
-                    host.onStateMutated(false);
-                    Toast.makeText(activity,
-                            tr("Anti-black wallpaper disabled", "Đã tắt ảnh nền đệm"),
-                            Toast.LENGTH_SHORT).show();
-                    dlg.dismiss();
-                }));
-        dlg.show();
-    }
-
     private interface ChoiceListener { void onPick(String choice); }
     private void showChoiceSheet(String title, String[] choices, ChoiceListener listener) {
-        Pal p = palette();
+        SheetUiKit.Pal p = SheetUiKit.palette();
         LinearLayout card = cardContainer(p);
         Dialog dlg = buildSheetDialog(wrapInMarginFrame(card), false);
         card.addView(headerTitle(title, p));
@@ -2919,8 +1963,8 @@ public final class SheetsController {
         dlg.show();
     }
 
-    private interface SliderListener { void onChanged(int val); }
-    private LinearLayout sliderRow(String title, int current, int min, int max, Pal p, SliderListener listener) {
+    interface SliderListener { void onChanged(int val); }
+    LinearLayout sliderRow(String title, int current, int min, int max, SheetUiKit.Pal p, SliderListener listener) {
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(8), dp(10), dp(8), dp(10));
@@ -2963,238 +2007,4 @@ public final class SheetsController {
         return "";
     }
 
-    private String describeIconColor(int argb) {
-        if (argb == 0) return tr("Auto (Original icon colors)", "Tự động (Màu icon gốc)");
-        return describeAppNameColor(argb);
-    }
-
-    private void showIconColorPicker(JSONObject cfg, JSONObject themeObj) {
-        Pal p = palette();
-        final int current = (int) themeObj.optLong("icon_color", 0L);
-
-        LinearLayout card = cardContainer(p);
-        Dialog dlg = buildSheetDialog(wrapInMarginFrame(card), false);
-        card.addView(headerTitle(tr("Icon Color", "Màu biểu tượng"), p));
-
-        // Live preview card
-        LinearLayout previewCard = new LinearLayout(activity);
-        previewCard.setOrientation(LinearLayout.HORIZONTAL);
-        previewCard.setGravity(Gravity.CENTER_VERTICAL);
-        GradientDrawable prevBg = new GradientDrawable();
-        prevBg.setColor(p.elevated);
-        prevBg.setCornerRadius(dp(16));
-        prevBg.setStroke(dp(1), p.divider);
-        previewCard.setBackground(prevBg);
-        previewCard.setPadding(dp(16), dp(12), dp(16), dp(12));
-
-        ImageView previewIcon = new ImageView(activity);
-        LinearLayout.LayoutParams pilp = new LinearLayout.LayoutParams(dp(52), dp(52));
-        pilp.rightMargin = dp(16);
-        previewIcon.setLayoutParams(pilp);
-        previewIcon.setImageBitmap(LinearGradientIconRenderer.renderPreviewIcon(dp(52), current));
-        previewCard.addView(previewIcon);
-
-        LinearLayout prevCol = new LinearLayout(activity);
-        prevCol.setOrientation(LinearLayout.VERTICAL);
-        TextView prevLabel = new TextView(activity);
-        prevLabel.setText(describeIconColor(current));
-        prevLabel.setTextColor(p.text);
-        prevLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
-        prevLabel.setTypeface(weightTypeface(700));
-        prevCol.addView(prevLabel);
-        TextView prevSub = new TextView(activity);
-        prevSub.setText(tr("Applies to M Linear Gradient vector icons", "Áp dụng cho bộ biểu tượng vector M Linear Gradient"));
-        prevSub.setTextColor(p.sub);
-        prevSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        prevCol.addView(prevSub);
-        previewCard.addView(prevCol);
-        card.addView(previewCard);
-
-        ScrollView scroll = new ScrollView(activity);
-        scroll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        LinearLayout body = new LinearLayout(activity);
-        body.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(body);
-        card.addView(scroll);
-
-        // Quick Presets
-        body.addView(sectionLabel(tr("Quick Presets", "Màu nhanh"), p));
-        int[] presets = new int[] {
-                0,
-                0xFFFFFFFF,
-                0xFF111827,
-                0xFF38BDF8,
-                0xFF2DD4BF,
-                0xFF4ADE80,
-                0xFFFACC15,
-                0xFFFB923C,
-                0xFFFB7185,
-                0xFFC084FC
-        };
-        for (int col : presets) {
-            LinearLayout row = new LinearLayout(activity);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(8), dp(10), dp(8), dp(10));
-
-            View dot = new View(activity);
-            GradientDrawable dg = new GradientDrawable();
-            dg.setShape(GradientDrawable.OVAL);
-            if (col == 0) {
-                dg.setColors(new int[] { 0xFFFBBF24, 0xFF34D399, 0xFF38BDF8 });
-                dg.setOrientation(GradientDrawable.Orientation.TL_BR);
-            } else {
-                dg.setColor(col);
-            }
-            dg.setStroke(dp(1.5f), p.divider);
-            dot.setBackground(dg);
-            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(24), dp(24));
-            dlp.rightMargin = dp(14);
-            row.addView(dot, dlp);
-
-            TextView tv = new TextView(activity);
-            String name = describeIconColor(col);
-            if (col == current) name = name + "  ✓";
-            tv.setText(name);
-            tv.setTextColor(col == current ? p.accentText : p.text);
-            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
-            tv.setTypeface(weightTypeface(col == current ? 700 : 600));
-            row.addView(tv);
-
-            final int picked = col;
-            row.setOnClickListener(v -> {
-                try {
-                    themeObj.put("icon_color", picked & 0xFFFFFFFFL);
-                    if (picked != 0) {
-                        themeObj.put("icon_pack_package", AndroidBridge.BUILTIN_LINEAR_GRADIENT_PACK);
-                    }
-                    cfg.put("theme", themeObj);
-                    commitConfig(cfg, true);
-                } catch (Throwable ignored) {}
-                dlg.dismiss();
-            });
-            body.addView(row);
-        }
-
-        // Color Sliders (Hue / Saturation / Brightness)
-        body.addView(sectionLabel(tr("Color Sliders", "Thanh trượt màu sắc"), p));
-        final float[] hsv = new float[3];
-        Color.colorToHSV((current != 0 ? current : 0xFF38BDF8) | 0xFF000000, hsv);
-        final int[] customColor = new int[] { Color.HSVToColor(hsv) };
-
-        final TextView hueLbl = new TextView(activity);
-        hueLbl.setTextColor(p.text);
-        hueLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
-        hueLbl.setTypeface(weightTypeface(600));
-        hueLbl.setPadding(dp(8), dp(8), dp(8), dp(4));
-        body.addView(hueLbl);
-
-        SeekBar hueBar = new SeekBar(activity);
-        hueBar.setMax(360);
-        hueBar.setProgress(Math.round(hsv[0]));
-        GradientDrawable rainbow = new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[] { 0xFFFF0000, 0xFFFFFF00, 0xFF00FF00, 0xFF00FFFF, 0xFF0000FF, 0xFFFF00FF, 0xFFFF0000 });
-        rainbow.setCornerRadius(dp(6));
-        hueBar.setBackground(rainbow);
-        hueBar.setProgressTintList(ColorStateList.valueOf(Color.TRANSPARENT));
-        hueBar.setProgressBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
-        hueBar.setThumbTintList(ColorStateList.valueOf(Color.WHITE));
-        LinearLayout.LayoutParams hblp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(28));
-        hblp.setMargins(dp(8), dp(2), dp(8), dp(8));
-        body.addView(hueBar, hblp);
-
-        final TextView satLbl = new TextView(activity);
-        satLbl.setTextColor(p.text);
-        satLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
-        satLbl.setTypeface(weightTypeface(600));
-        satLbl.setPadding(dp(8), dp(6), dp(8), dp(2));
-        body.addView(satLbl);
-
-        SeekBar satBar = new SeekBar(activity);
-        satBar.setMax(100);
-        satBar.setProgress(Math.round(hsv[1] * 100f));
-        satBar.setProgressTintList(ColorStateList.valueOf(p.accentText));
-        satBar.setThumbTintList(ColorStateList.valueOf(p.accentText));
-        body.addView(satBar);
-
-        final TextView valLbl = new TextView(activity);
-        valLbl.setTextColor(p.text);
-        valLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
-        valLbl.setTypeface(weightTypeface(600));
-        valLbl.setPadding(dp(8), dp(6), dp(8), dp(2));
-        body.addView(valLbl);
-
-        SeekBar valBar = new SeekBar(activity);
-        valBar.setMax(100);
-        valBar.setProgress(Math.round(hsv[2] * 100f));
-        valBar.setProgressTintList(ColorStateList.valueOf(p.accentText));
-        valBar.setThumbTintList(ColorStateList.valueOf(p.accentText));
-        body.addView(valBar);
-
-        Runnable syncSliderLabels = () -> {
-            hueLbl.setText(tr("Hue: ", "Sắc độ: ") + Math.round(hsv[0]) + "°");
-            satLbl.setText(tr("Saturation: ", "Độ bão hòa: ") + Math.round(hsv[1] * 100f) + "%");
-            valLbl.setText(tr("Brightness: ", "Độ sáng: ") + Math.round(hsv[2] * 100f) + "%");
-        };
-        syncSliderLabels.run();
-
-        Runnable updateCustomPreview = () -> {
-            customColor[0] = Color.HSVToColor(hsv) | 0xFF000000;
-            previewIcon.setImageBitmap(LinearGradientIconRenderer.renderPreviewIcon(dp(52), customColor[0]));
-            prevLabel.setText(String.format(Locale.US, "#%06X", customColor[0] & 0x00FFFFFF));
-            syncSliderLabels.run();
-        };
-
-        SeekBar.OnSeekBarChangeListener sliderChange = new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                if (!fromUser) return;
-                if (seekBar == hueBar) hsv[0] = progress;
-                else if (seekBar == satBar) hsv[1] = progress / 100f;
-                else if (seekBar == valBar) hsv[2] = progress / 100f;
-                updateCustomPreview.run();
-            }
-            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
-        };
-        hueBar.setOnSeekBarChangeListener(sliderChange);
-        satBar.setOnSeekBarChangeListener(sliderChange);
-        valBar.setOnSeekBarChangeListener(sliderChange);
-
-        LinearLayout btns = new LinearLayout(activity);
-        btns.setOrientation(LinearLayout.HORIZONTAL);
-        btns.setPadding(0, dp(12), 0, 0);
-        btns.addView(pillButton(tr("Apply Color", "Áp dụng màu này"), p.accent, p.accentOn, v -> {
-            try {
-                themeObj.put("icon_color", customColor[0] & 0xFFFFFFFFL);
-                themeObj.put("icon_pack_package", AndroidBridge.BUILTIN_LINEAR_GRADIENT_PACK);
-                cfg.put("theme", themeObj);
-                commitConfig(cfg, true);
-            } catch (Throwable ignored) {}
-            dlg.dismiss();
-        }));
-        TextView resetBtn = pillButton(tr("Original Colors", "Màu icon gốc"), p.elevated, p.text, v -> {
-            try {
-                themeObj.put("icon_color", 0L);
-                cfg.put("theme", themeObj);
-                commitConfig(cfg, true);
-            } catch (Throwable ignored) {}
-            dlg.dismiss();
-        });
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.leftMargin = dp(10);
-        btns.addView(resetBtn, rlp);
-        card.addView(btns);
-        dlg.show();
-    }
-
-    private static boolean jsonArrayContains(JSONArray arr, String val) {
-        if (arr == null) return false;
-        for (int i = 0; i < arr.length(); i++) {
-            if (val.equals(arr.optString(i))) return true;
-        }
-        return false;
-    }
 }

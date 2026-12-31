@@ -142,8 +142,8 @@
     ],
     faq: [
       {
-        q_vi: "Tại sao M Launcher viết bằng Rust và dung lượng chỉ 709 KB?",
-        q_en: "Why is M Launcher written in Rust and only 709 KB?",
+        q_vi: "Tại sao M Launcher viết bằng Rust và dung lượng chỉ 725 KB?",
+        q_en: "Why is M Launcher written in Rust and only 725 KB?",
         a_vi: "Rust cho hiệu suất mã máy gốc và an toàn bộ nhớ mà không cần runtime nặng. Toàn bộ bố cục, vật lý 144 Hz, cử chỉ và tìm kiếm nằm gọn trong thư viện 571 KB libmlauncher.so căn trang 16 KB.",
         a_en: "Rust delivers native performance and memory safety without bulky frameworks. Layout, 144 Hz physics, gestures, and search fit inside a 571 KB 16 KB-aligned libmlauncher.so."
       },
