@@ -457,7 +457,7 @@ public final class SheetsController {
         searchBar.setOrientation(LinearLayout.HORIZONTAL);
         searchBar.setGravity(Gravity.CENTER_VERTICAL);
         GradientDrawable inBg = new GradientDrawable();
-        inBg.setColor(p.elevated);
+        inBg.setColor(SheetUiKit.elevatedSurfaceColor(p.elevated));
         inBg.setCornerRadius(dp(16));
         inBg.setStroke(dp(1), p.divider);
         searchBar.setBackground(inBg);
@@ -1298,7 +1298,7 @@ public final class SheetsController {
                 final LinearLayout box = new LinearLayout(activity);
                 box.setOrientation(LinearLayout.VERTICAL);
                 GradientDrawable bg = new GradientDrawable();
-                bg.setColor(p.elevated);
+                bg.setColor(SheetUiKit.elevatedSurfaceColor(p.elevated));
                 bg.setCornerRadius(dp(14));
                 bg.setStroke(dp(1), p.divider);
                 box.setBackground(bg);
@@ -1584,6 +1584,18 @@ public final class SheetsController {
                 commitConfig(cfg, false);
             } catch (Throwable ignored) {}
         }));
+        body.addView(sliderRow(
+                tr("Dialog Transparency (%)", "Độ trong suốt hộp thoại (%)"),
+                (int) Math.round(themeObj.optDouble("dialog_transparency", 0.18) * 100.0),
+                0, 75, p, val -> {
+                    try {
+                        themeObj.put("dialog_transparency", val / 100.0);
+                        cfg.put("theme", themeObj);
+                        commitConfig(cfg, false);
+                        // Live real-time preview directly on the active Settings sheet
+                        card.setBackgroundColor(SheetUiKit.sheetSurfaceColor(activity, p.surface, false));
+                    } catch (Throwable ignored) {}
+                }));
 
         body.addView(toggleRow(tr("Hide Favorite App Labels", "Ẩn tên ứng dụng Yêu thích"),
                 tr("Ultra-minimal icon-only favorites", "Chỉ hiện biểu tượng tối giản"),

@@ -175,14 +175,38 @@ final class SheetUiKit {
         }
     }
 
+    static float getDialogTransparency() {
+        try {
+            JSONObject cfg = new JSONObject(NativeEngine.nativeGetConfigJson());
+            JSONObject theme = cfg.optJSONObject("theme");
+            if (theme != null) {
+                double raw = theme.optDouble("dialog_transparency", 0.18);
+                return Math.max(0f, Math.min(0.75f, (float) raw));
+            }
+        } catch (Throwable ignored) {}
+        return 0.18f;
+    }
+
+    static int getDialogAlphaByte(float transparency) {
+        float clamped = Math.max(0f, Math.min(0.75f, transparency));
+        return Math.round((1.0f - clamped) * 255f);
+    }
+
     static int sheetSurfaceColor(Activity act, int baseSurface, boolean isFloatingCard) {
-        boolean light = relativeLuminance(baseSurface | 0xFF000000) > 0.5;
-        if (isGlassBlurSupported(act)) {
-            int alpha = isFloatingCard ? (light ? 0xE0 : 0xD0) : (light ? 0xDC : 0xCC);
-            return (baseSurface & 0x00FFFFFF) | (alpha << 24);
+        float t = getDialogTransparency();
+        float opacity = 1.0f - t;
+        if (isFloatingCard) {
+            opacity = Math.min(1.0f, opacity + 0.03f);
         }
-        int alpha = isFloatingCard ? 0xF5 : 0xF4;
+        int alpha = Math.max(64, Math.min(255, Math.round(opacity * 255f)));
         return (baseSurface & 0x00FFFFFF) | (alpha << 24);
+    }
+
+    static int elevatedSurfaceColor(int baseElevated) {
+        float t = getDialogTransparency();
+        float opacity = Math.min(1.0f, Math.max(0.28f, (1.0f - t) * 1.08f));
+        int alpha = Math.max(72, Math.min(255, Math.round(opacity * 255f)));
+        return (baseElevated & 0x00FFFFFF) | (alpha << 24);
     }
 
     static int glassStrokeColor(Activity act, Pal p) {
@@ -240,9 +264,10 @@ final class SheetUiKit {
                     : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         }
         if (isGlassBlurSupported(activity)) {
+            float t = getDialogTransparency();
             w.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
             lp.setBlurBehindRadius(dp(activity, isFloatingCard ? 24 : 28));
-            lp.dimAmount = isFloatingCard ? 0.24f : 0.30f;
+            lp.dimAmount = isFloatingCard ? (0.16f + (1f - t) * 0.14f) : (0.18f + (1f - t) * 0.16f);
             w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         }
         w.setAttributes(lp);
@@ -285,7 +310,11 @@ final class SheetUiKit {
 
     static FrameLayout createBackdrop(Activity activity, int topExtraDp, int botExtraDp, int sideDp) {
         FrameLayout backdrop = new FrameLayout(activity);
-        backdrop.setBackgroundColor(isGlassBlurSupported(activity) ? 0x33000000 : 0x66000000);
+        float t = getDialogTransparency();
+        int dimAlpha = isGlassBlurSupported(activity)
+                ? Math.round(0x24 + (1f - t) * 0x24)
+                : Math.round(0x30 + (1f - t) * 0x36);
+        backdrop.setBackgroundColor(Math.max(0x18, Math.min(0x70, dimAlpha)) << 24);
         backdrop.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         backdrop.setPadding(dp(activity, sideDp), dp(activity, 42), dp(activity, sideDp), dp(activity, botExtraDp));

@@ -1659,7 +1659,7 @@ impl SceneState {
             w,
             card_h,
             14.0 * dp,
-            with_alpha(cc.surface_elevated, 0.88 * fade),
+            with_alpha(cc.surface_elevated, cc.dialog_alpha * fade),
             with_alpha(cc.accent, 0.45 * fade),
             1.0 * dp,
         );
@@ -1814,11 +1814,13 @@ struct CanvasColors {
     badge: u32,
     surface: u32,
     surface_elevated: u32,
+    dialog_alpha: f32,
     is_custom_synced: bool,
 }
 
 impl CanvasColors {
     fn from_palette(cfg: &LauncherConfig, palette: &ResolvedPalette) -> Self {
+        let dialog_alpha = (1.0 - cfg.theme.dialog_transparency.clamp(0.0, 0.75)).clamp(0.25, 1.0);
         if cfg.theme.app_name_color != 0 {
             let synced = cfg.theme.app_name_color | 0xFF00_0000;
             let luma = crate::theme::relative_luminance(synced);
@@ -1831,6 +1833,7 @@ impl CanvasColors {
                 badge: synced,
                 surface: if is_bright { 0xCC12161F } else { 0xE6F8FAFC },
                 surface_elevated: if is_bright { 0xDC181E2A } else { 0xF2FFFFFF },
+                dialog_alpha,
                 is_custom_synced: true,
             }
         } else {
@@ -1842,6 +1845,7 @@ impl CanvasColors {
                 badge: palette.badge,
                 surface: palette.surface,
                 surface_elevated: palette.surface_elevated,
+                dialog_alpha,
                 is_custom_synced: false,
             }
         }

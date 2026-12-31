@@ -321,6 +321,8 @@ pub struct ThemeConfig {
     pub auto_text_color: bool,
     #[serde(default = "default_dim")]
     pub wallpaper_dim_alpha: f32, // 0.0..=0.85
+    #[serde(default = "default_dialog_transparency")]
+    pub dialog_transparency: f32, // 0.0..=0.75
     #[serde(default = "default_accent", deserialize_with = "de_argb_u32")]
     pub custom_accent: u32, // ARGB
     #[serde(default, deserialize_with = "de_argb_u32")]
@@ -343,6 +345,9 @@ fn default_true() -> bool {
 fn default_dim() -> f32 {
     0.36
 }
+fn default_dialog_transparency() -> f32 {
+    0.18
+}
 fn default_accent() -> u32 {
     0xFF64B5F6
 }
@@ -364,6 +369,7 @@ impl Default for ThemeConfig {
             pitch_black: false,
             auto_text_color: true,
             wallpaper_dim_alpha: 0.36,
+            dialog_transparency: 0.18,
             custom_accent: 0xFF64B5F6,
             app_name_color: 0,
             icon_color: 0,

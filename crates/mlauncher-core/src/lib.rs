@@ -1208,4 +1208,61 @@ mod tests {
         assert!(engine2.config.original_icon_apps.contains("com.example.game"));
         assert!(engine2.config.original_icon_apps.contains("com.zing.zalo"));
     }
+
+    #[test]
+    fn test_dialog_transparency_default_and_inline_notif_alpha() {
+        use crate::model::ThemeConfig;
+
+        let legacy: ThemeConfig = serde_json::from_str(r#"{"dark_mode":true}"#).expect("legacy theme parses");
+        assert!((legacy.dialog_transparency - 0.18).abs() < 1e-4);
+
+        let mut engine = LauncherEngine::new();
+        engine.set_apps(sample_apps());
+        engine.set_locale("vi");
+        engine.config.theme.dialog_transparency = 0.60; // expected fill alpha ~0.40 (0x66)
+        engine.set_notifications(vec![NotificationItem {
+            key: "k_tr".into(),
+            package_name: "com.zing.zalo".into(),
+            title: "Lan".into(),
+            text: "Xin chào".into(),
+            timestamp_ms: 2000,
+            can_reply: false,
+            is_ongoing: false,
+            is_messaging: true,
+        }]);
+        let frame = engine.render_frame(1080.0, 2436.0, 3.0, 96.0, 96.0, 1_000_000_000, 3000);
+        // Inspect RoundRect ops (op == 2: x,y,w,h,r = 20B, fill ARGB = 4B, stroke ARGB = 4B, stroke_w = 4B)
+        let cmd_count = u32::from_le_bytes(frame[22..26].try_into().unwrap());
+        let mut i = 26usize;
+        let mut found_translucent_card = false;
+        for _ in 0..cmd_count {
+            if i >= frame.len() { break; }
+            let op = frame[i];
+            i += 1;
+            match op {
+                1 => i += 20,
+                2 => {
+                    let w = f32::from_le_bytes(frame[i + 8..i + 12].try_into().unwrap());
+                    let fill = u32::from_le_bytes(frame[i + 20..i + 24].try_into().unwrap());
+                    let alpha = (fill >> 24) & 0xFF;
+                    if w > 700.0 && (alpha as i32 - 0x66).abs() <= 2 {
+                        found_translucent_card = true;
+                    }
+                    i += 32;
+                }
+                3 | 4 | 7 => i += 24,
+                5 => {
+                    let len = u16::from_le_bytes(frame[i + 22..i + 24].try_into().unwrap()) as usize;
+                    i += 24 + len;
+                }
+                6 => {
+                    let len = u16::from_le_bytes(frame[i + 13..i + 15].try_into().unwrap()) as usize;
+                    i += 15 + len;
+                }
+                8 => {}
+                _ => break,
+            }
+        }
+        assert!(found_translucent_card, "expected inline notification card fill alpha near 0x66 (40% opaque)");
+    }
 }

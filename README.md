@@ -4,7 +4,7 @@
 
 - **Landing Page**: https://mkhcreator19.github.io/M-Launcher/
 - **Download APK (GitHub Releases — v1.0.0)**: https://github.com/mkhcreator19/M-Launcher/releases/download/v1.0.0/M-Launcher-v1.0.0.apk
-- **SHA-256**: `8469f0905482d2a69c18f06e584a01e025a78c76b303b18cb9d2cf0cbd771c4d`
+- **SHA-256**: `5ea60d9c857e92bd436501037f66fc6fed86303c36cfc848943df12d324ef729`
 
 ## Highlights
 
