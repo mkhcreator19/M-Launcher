@@ -320,10 +320,9 @@ final class AppearanceSheets {
                 0xFFC084FC
         };
 
-        ScrollView scroll = new ScrollView(activity);
-        scroll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         LinearLayout list = new LinearLayout(activity);
         list.setOrientation(LinearLayout.VERTICAL);
+        ScrollView scroll = ctrl.compactSheetScroll(list, 120);
 
         for (int col : colors) {
             LinearLayout row = new LinearLayout(activity);
@@ -360,7 +359,6 @@ final class AppearanceSheets {
             });
             list.addView(row);
         }
-        scroll.addView(list);
         card.addView(scroll);
 
         // Custom Hex input row (#RRGGBB)
@@ -539,11 +537,9 @@ final class AppearanceSheets {
         previewCard.addView(prevCol);
         card.addView(previewCard);
 
-        ScrollView scroll = new ScrollView(activity);
-        scroll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         LinearLayout body = new LinearLayout(activity);
         body.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(body);
+        ScrollView scroll = ctrl.compactSheetScroll(body, 120);
         card.addView(scroll);
 
         // Quick Presets

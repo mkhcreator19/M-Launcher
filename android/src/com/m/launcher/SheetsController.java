@@ -198,23 +198,44 @@ public final class SheetsController {
 
     Dialog buildSheetDialog(View content, boolean topAligned) {
         SheetUiKit.Pal p = palette();
+        FrameLayout backdrop = SheetUiKit.createBackdrop(activity, 12, 14, 14);
+        FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                topAligned ? Gravity.TOP : Gravity.CENTER);
+        backdrop.addView(content, cardLp);
+
         SheetUiKit.DismissibleDialog d = new SheetUiKit.DismissibleDialog(activity, R.style.MLauncherGlassDialogTheme);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        d.setContentView(content);
+        d.setContentView(backdrop);
         d.setAnimatedRoot(content);
+        Dialog tracked = trackDialog(d);
+        backdrop.setOnClickListener(v -> tracked.dismiss());
         final boolean lightSurface = SheetUiKit.relativeLuminance(p.surface | 0xFF000000) > 0.5;
-        configureDialogWindow(d, d.getWindow(), lightSurface, false, false);
-        return trackDialog(d);
+        configureDialogWindow(tracked, tracked.getWindow(), lightSurface, false, true);
+        return tracked;
     }
 
     LinearLayout cardContainer(SheetUiKit.Pal p) {
-        LinearLayout root = new LinearLayout(activity);
+        final int maxSheetH = Math.round(activity.getResources().getDisplayMetrics().heightPixels * 0.80f);
+        LinearLayout root = new LinearLayout(activity) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int hMode = MeasureSpec.getMode(heightMeasureSpec);
+                int cap = maxSheetH;
+                if (hMode != MeasureSpec.UNSPECIFIED) {
+                    cap = Math.min(maxSheetH, MeasureSpec.getSize(heightMeasureSpec));
+                }
+                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(cap, MeasureSpec.AT_MOST));
+            }
+        };
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(SheetUiKit.makeSheetBg(activity, p));
+        root.setBackground(SheetUiKit.makeFloatingCardBg(activity, p));
+        root.setElevation(dp(10));
+        root.setClickable(true);
         root.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        root.setPadding(dp(20), dp(44), dp(20), dp(20));
-        SheetUiKit.applySystemBarInsetsPadding(root, 12, 16, 20, activity);
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.setPadding(dp(14), dp(12), dp(14), dp(12));
         return root;
     }
 
@@ -222,13 +243,28 @@ public final class SheetsController {
         return inner;
     }
 
-    ScrollView fullHeightScroll(LinearLayout inner) {
-        ScrollView scroll = new ScrollView(activity);
+    ScrollView compactSheetScroll(LinearLayout inner, int reserveDp) {
+        final int screenCap = Math.round(activity.getResources().getDisplayMetrics().heightPixels * 0.66f);
+        ScrollView scroll = new ScrollView(activity) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int mode = MeasureSpec.getMode(heightMeasureSpec);
+                int maxH = screenCap;
+                if (mode != MeasureSpec.UNSPECIFIED) {
+                    maxH = Math.min(screenCap, Math.max(dp(100), MeasureSpec.getSize(heightMeasureSpec) - dp(reserveDp)));
+                }
+                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(maxH, MeasureSpec.AT_MOST));
+            }
+        };
         scroll.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         scroll.setFillViewport(false);
         scroll.addView(inner);
         return scroll;
+    }
+
+    ScrollView fullHeightScroll(LinearLayout inner) {
+        return compactSheetScroll(inner, 110);
     }
 
     SheetUiKit.FloatingCardSheet createFloatingCard(SheetUiKit.Pal p) {
@@ -283,21 +319,21 @@ public final class SheetsController {
         LinearLayout bar = new LinearLayout(activity);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(0, dp(2), 0, dp(12));
+        bar.setPadding(0, 0, 0, dp(6));
 
         TextView backBtn = new TextView(activity);
         backBtn.setText("←");
         backBtn.setTextColor(p.text);
-        backBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        backBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
         backBtn.setGravity(Gravity.CENTER);
-        backBtn.setPadding(dp(4), dp(6), dp(14), dp(6));
+        backBtn.setPadding(dp(4), dp(4), dp(10), dp(4));
         backBtn.setOnClickListener(v -> navigateBack());
         bar.addView(backBtn);
 
         TextView tv = new TextView(activity);
         tv.setText(text);
         tv.setTextColor(p.text);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         tv.setTypeface(weightTypeface(800));
         tv.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         bar.addView(tv);
@@ -308,10 +344,10 @@ public final class SheetsController {
         TextView tv = new TextView(activity);
         tv.setText(text.toUpperCase(Locale.getDefault()));
         tv.setTextColor(p.text);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-        tv.setLetterSpacing(0.04f);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        tv.setLetterSpacing(0.06f);
         tv.setTypeface(weightTypeface(800));
-        tv.setPadding(dp(8), dp(20), dp(8), dp(6));
+        tv.setPadding(dp(6), dp(12), dp(6), dp(3));
         return tv;
     }
 
@@ -319,13 +355,13 @@ public final class SheetsController {
         TextView btn = new TextView(activity);
         btn.setText(label);
         btn.setTextColor(fgColor);
-        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         btn.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         btn.setGravity(Gravity.CENTER);
-        btn.setPadding(dp(16), dp(10), dp(16), dp(10));
+        btn.setPadding(dp(13), dp(8), dp(13), dp(8));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(bgColor);
-        bg.setCornerRadius(dp(14));
+        bg.setCornerRadius(dp(12));
         if (SheetUiKit.relativeLuminance(bgColor | 0xFF000000) > 0.85) {
             bg.setStroke(dp(1), 0x330F172A);
         }
@@ -337,18 +373,18 @@ public final class SheetsController {
     LinearLayout actionRow(String title, String subtitle, SheetUiKit.Pal p, View.OnClickListener onClick) {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.VERTICAL);
-        row.setPadding(dp(8), dp(11), dp(8), dp(11));
+        row.setPadding(dp(6), dp(7), dp(6), dp(7));
         TextView t = new TextView(activity);
         t.setText(title);
         t.setTextColor(p.text);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         t.setTypeface(weightTypeface(600));
         row.addView(t);
         if (subtitle != null && !subtitle.isEmpty()) {
             TextView s = new TextView(activity);
             s.setText(subtitle);
             s.setTextColor(p.sub);
-            s.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            s.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
             row.addView(s);
         }
         row.setOnClickListener(onClick);
@@ -359,10 +395,10 @@ public final class SheetsController {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(6), dp(9), dp(6), dp(9));
+        row.setPadding(dp(6), dp(6), dp(6), dp(6));
         ImageView iv = new ImageView(activity);
-        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(34), dp(34));
-        ilp.rightMargin = dp(12);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(30), dp(30));
+        ilp.rightMargin = dp(10);
         iv.setLayoutParams(ilp);
         Bitmap bmp = bridge.getProcessedIcon(pkg);
         if (bmp != null) iv.setImageBitmap(bmp);
@@ -373,13 +409,13 @@ public final class SheetsController {
         TextView tv = new TextView(activity);
         tv.setText(label);
         tv.setTextColor(p.text);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         col.addView(tv);
         if (sub != null && !sub.isEmpty()) {
             TextView sv = new TextView(activity);
             sv.setText(sub);
             sv.setTextColor(p.sub);
-            sv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            sv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
             col.addView(sv);
         }
         row.addView(col);
@@ -391,7 +427,7 @@ public final class SheetsController {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(8), dp(11), dp(8), dp(11));
+        row.setPadding(dp(6), dp(6), dp(6), dp(6));
 
         LinearLayout textCol = new LinearLayout(activity);
         textCol.setOrientation(LinearLayout.VERTICAL);
@@ -399,20 +435,22 @@ public final class SheetsController {
         TextView t = new TextView(activity);
         t.setText(title);
         t.setTextColor(p.text);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         t.setTypeface(weightTypeface(600));
         textCol.addView(t);
         if (subtitle != null && !subtitle.isEmpty()) {
             TextView s = new TextView(activity);
             s.setText(subtitle);
             s.setTextColor(p.sub);
-            s.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            s.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
             textCol.addView(s);
         }
         row.addView(textCol);
 
         Switch sw = new Switch(activity);
         sw.setChecked(checked);
+        sw.setScaleX(0.88f);
+        sw.setScaleY(0.88f);
         int[][] states = new int[][] {
                 new int[] { android.R.attr.state_checked },
                 new int[] {}
@@ -816,14 +854,14 @@ public final class SheetsController {
         LinearLayout headerBar = new LinearLayout(activity);
         headerBar.setOrientation(LinearLayout.HORIZONTAL);
         headerBar.setGravity(Gravity.CENTER_VERTICAL);
-        headerBar.setPadding(0, dp(2), 0, dp(8));
+        headerBar.setPadding(0, 0, 0, dp(4));
 
         TextView backBtn = new TextView(activity);
         backBtn.setText("←");
         backBtn.setTextColor(p.text);
-        backBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        backBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
         backBtn.setGravity(Gravity.CENTER);
-        backBtn.setPadding(dp(4), dp(6), dp(10), dp(6));
+        backBtn.setPadding(dp(4), dp(4), dp(8), dp(4));
         backBtn.setOnClickListener(v -> dlg.dismiss());
         headerBar.addView(backBtn);
 
@@ -835,12 +873,9 @@ public final class SheetsController {
         headerBar.addView(header);
         card.addView(headerBar);
 
-        ScrollView scroll = new ScrollView(activity);
-        scroll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         LinearLayout body = new LinearLayout(activity);
         body.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(body);
-        card.addView(scroll);
+        card.addView(compactSheetScroll(body, 140));
 
         try {
             JSONObject digest = new JSONObject(NativeEngine.nativeGetNotificationDigestJson());
@@ -886,32 +921,32 @@ public final class SheetsController {
                 LinearLayout sRow = new LinearLayout(activity);
                 sRow.setOrientation(LinearLayout.HORIZONTAL);
                 sRow.setGravity(Gravity.CENTER_VERTICAL);
-                sRow.setPadding(dp(8), dp(9), dp(8), dp(9));
-                Bitmap iconBmp = bridge.getShortcutIconBitmap(si, dp(26));
+                sRow.setPadding(dp(6), dp(6), dp(6), dp(6));
+                Bitmap iconBmp = bridge.getShortcutIconBitmap(si, dp(22));
                 if (iconBmp != null) {
                     ImageView iv = new ImageView(activity);
                     iv.setImageBitmap(iconBmp);
-                    LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(26), dp(26));
-                    ilp.rightMargin = dp(12);
+                    LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(22), dp(22));
+                    ilp.rightMargin = dp(10);
                     sRow.addView(iv, ilp);
                 } else {
                     TextView dot = new TextView(activity);
                     dot.setText("↗");
                     dot.setTextColor(p.accentText);
-                    dot.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+                    dot.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
                     dot.setGravity(Gravity.CENTER);
                     GradientDrawable dbg = new GradientDrawable();
                     dbg.setColor((p.accent & 0x00FFFFFF) | 0x22000000);
-                    dbg.setCornerRadius(dp(13));
+                    dbg.setCornerRadius(dp(11));
                     dot.setBackground(dbg);
-                    LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(26), dp(26));
-                    ilp.rightMargin = dp(12);
+                    LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(22), dp(22));
+                    ilp.rightMargin = dp(10);
                     sRow.addView(dot, ilp);
                 }
                 TextView tv = new TextView(activity);
                 tv.setText(lbl.toString());
                 tv.setTextColor(p.text);
-                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
                 tv.setTypeface(SheetUiKit.weightTypeface(600));
                 sRow.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                 final String shortcutId = si.getId();
@@ -988,14 +1023,26 @@ public final class SheetsController {
                     host.onStateMutated(false);
                     dlg.dismiss();
                 }));
-        body.addView(actionRow(tr("App Info", "Thông tin ứng dụng"), null, p, v -> {
-            dlg.dismiss();
-            bridge.openAppInfo(pkg);
-        }));
-        body.addView(actionRow(tr("Uninstall", "Gỡ cài đặt"), null, p, v -> {
-            dlg.dismiss();
-            bridge.requestUninstall(pkg);
-        }));
+        LinearLayout footBtns = new LinearLayout(activity);
+        footBtns.setOrientation(LinearLayout.HORIZONTAL);
+        footBtns.setPadding(dp(4), dp(8), dp(4), dp(2));
+        TextView infoBtn = pillButton(tr("App Info", "Thông tin ứng dụng"),
+                SheetUiKit.elevatedSurfaceColor(p.elevated), p.text, v -> {
+                    dlg.dismiss();
+                    bridge.openAppInfo(pkg);
+                });
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        ilp.rightMargin = dp(6);
+        footBtns.addView(infoBtn, ilp);
+        TextView uninstallBtn = pillButton(tr("Uninstall", "Gỡ cài đặt"),
+                SheetUiKit.elevatedSurfaceColor(p.elevated), 0xFFFF6B6B, v -> {
+                    dlg.dismiss();
+                    bridge.requestUninstall(pkg);
+                });
+        LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        ulp.leftMargin = dp(6);
+        footBtns.addView(uninstallBtn, ulp);
+        body.addView(footBtns);
 
         dlg.show();
     }
@@ -1074,10 +1121,9 @@ public final class SheetsController {
         }
 
         List<JSONObject> events = bridge.readCalendarEventsLocal();
-        ScrollView scroll = new ScrollView(activity);
-        scroll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         LinearLayout body = new LinearLayout(activity);
         body.setOrientation(LinearLayout.VERTICAL);
+        ScrollView scroll = compactSheetScroll(body, 140);
         SimpleDateFormat fmt = new SimpleDateFormat("EEE, MMM d · HH:mm", Locale.getDefault());
         if (events.isEmpty()) {
             body.addView(actionRow(tr("No upcoming events", "Không có sự kiện sắp tới"),
@@ -1090,7 +1136,6 @@ public final class SheetsController {
                 body.addView(actionRow(ev.optString("title"), sub, p, null));
             }
         }
-        scroll.addView(body);
         card.addView(scroll);
 
         LinearLayout footer = new LinearLayout(activity);
@@ -1432,11 +1477,9 @@ public final class SheetsController {
         Dialog dlg = buildSheetDialog(wrapInMarginFrame(card), false);
         card.addView(headerTitle(tr("M Launcher Settings", "Cài đặt M Launcher"), p));
 
-        ScrollView scroll = new ScrollView(activity);
-        scroll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         LinearLayout body = new LinearLayout(activity);
         body.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(body);
+        ScrollView scroll = compactSheetScroll(body, 110);
         card.addView(scroll);
 
         // --- APP ORGANIZATION ---
@@ -1589,7 +1632,7 @@ public final class SheetsController {
                         themeObj.put("liquid_glass", checked);
                         cfg.put("theme", themeObj);
                         commitConfig(cfg, false);
-                        card.setBackground(SheetUiKit.makeSheetBg(activity, p));
+                        card.setBackground(SheetUiKit.makeFloatingCardBg(activity, p));
                     } catch (Throwable ignored) {}
                 }));
         body.addView(sliderRow(
@@ -1601,7 +1644,7 @@ public final class SheetsController {
                         cfg.put("theme", themeObj);
                         commitConfig(cfg, false);
                         // Live real-time preview directly on the active Settings sheet
-                        card.setBackground(SheetUiKit.makeSheetBg(activity, p));
+                        card.setBackground(SheetUiKit.makeFloatingCardBg(activity, p));
                     } catch (Throwable ignored) {}
                 }));
 
@@ -1803,10 +1846,9 @@ public final class SheetsController {
         LinearLayout card = cardContainer(p);
         Dialog dlg = buildSheetDialog(wrapInMarginFrame(card), false);
         card.addView(headerTitle(tr("Usage Recap (Today)", "Thống kê hôm nay"), p));
-        ScrollView scroll = new ScrollView(activity);
-        scroll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         LinearLayout body = new LinearLayout(activity);
         body.setOrientation(LinearLayout.VERTICAL);
+        ScrollView scroll = compactSheetScroll(body, 120);
         try {
             JSONArray arr = new JSONArray(NativeEngine.nativeGetUsageRecapJson());
             if (arr.length() == 0) {
@@ -1824,7 +1866,6 @@ public final class SheetsController {
                 }
             }
         } catch (Throwable ignored) {}
-        scroll.addView(body);
         card.addView(scroll);
         dlg.show();
     }
@@ -1987,11 +2028,11 @@ public final class SheetsController {
     LinearLayout sliderRow(String title, int current, int min, int max, SheetUiKit.Pal p, SliderListener listener) {
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(8), dp(10), dp(8), dp(10));
+        box.setPadding(dp(6), dp(6), dp(6), dp(6));
         TextView lbl = new TextView(activity);
         lbl.setText(title + ": " + current);
         lbl.setTextColor(p.text);
-        lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         lbl.setTypeface(weightTypeface(600));
         box.addView(lbl);
 

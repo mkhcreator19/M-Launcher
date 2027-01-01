@@ -52,12 +52,10 @@ final class FavoritesSheet {
         Dialog dlg = ctrl.buildSheetDialog(ctrl.wrapInMarginFrame(card), false);
         card.addView(ctrl.headerTitle(SheetUiKit.tr("Your Favorites", "Ứng dụng Yêu thích"), p));
 
-        final ScrollView scroll = new ScrollView(activity);
-        scroll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         LinearLayout body = new LinearLayout(activity);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(0, 0, 0, SheetUiKit.dp(activity, 16));
-        scroll.addView(body);
+        body.setPadding(0, 0, 0, SheetUiKit.dp(activity, 8));
+        final ScrollView scroll = ctrl.compactSheetScroll(body, 110);
         card.addView(scroll);
 
         // --- SECTION 1: PINNED FAVORITES (DRAG ≡ OR TAP ↑ ↓) ---
@@ -126,11 +124,11 @@ final class FavoritesSheet {
                 final LinearLayout row = new LinearLayout(activity);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(SheetUiKit.dp(activity, 6), SheetUiKit.dp(activity, 6), SheetUiKit.dp(activity, 4), SheetUiKit.dp(activity, 6));
+                row.setPadding(SheetUiKit.dp(activity, 6), SheetUiKit.dp(activity, 4), SheetUiKit.dp(activity, 4), SheetUiKit.dp(activity, 4));
                 LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                rlp.topMargin = SheetUiKit.dp(activity, 4);
-                rlp.bottomMargin = SheetUiKit.dp(activity, 4);
+                rlp.topMargin = SheetUiKit.dp(activity, 3);
+                rlp.bottomMargin = SheetUiKit.dp(activity, 3);
                 row.setLayoutParams(rlp);
 
                 final GradientDrawable rowBg = new GradientDrawable();

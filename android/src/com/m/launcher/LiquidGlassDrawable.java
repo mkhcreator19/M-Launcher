@@ -54,7 +54,7 @@ final class LiquidGlassDrawable extends Drawable {
     }
 
     static LiquidGlassDrawable forFloatingCard(Activity activity, SheetUiKit.Pal p) {
-        return new LiquidGlassDrawable(activity, p, MODE_FLOATING_CARD, 26f);
+        return new LiquidGlassDrawable(activity, p, MODE_FLOATING_CARD, 24f);
     }
 
     static LiquidGlassDrawable forFullSheet(Activity activity, SheetUiKit.Pal p) {
