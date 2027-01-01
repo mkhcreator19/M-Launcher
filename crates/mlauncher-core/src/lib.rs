@@ -1285,4 +1285,37 @@ mod tests {
         engine2.restore_backup(&backup).expect("restore");
         assert!(!engine2.config.theme.liquid_glass);
     }
+
+    #[test]
+    fn test_clock_scale_affects_digital_and_analog_sizes() {
+        use crate::layout::HitTarget;
+        use crate::model::{ClockStyle, LauncherConfig};
+
+        let legacy: LauncherConfig = serde_json::from_str(r#"{"favorites":[]}"#).expect("legacy config parses");
+        assert!((legacy.clock_scale - 1.0).abs() < 1e-4);
+
+        let mut engine = LauncherEngine::new();
+        engine.set_apps(sample_apps());
+        let get_clock_rect = |eng: &mut LauncherEngine| {
+            let _ = eng.render_frame(1080.0, 2436.0, 3.0, 96.0, 96.0, 1_000_000_000, 1000);
+            eng.scene.hit_boxes.iter().find_map(|hb| match hb.target {
+                HitTarget::Clock => Some(hb.rect),
+                _ => None,
+            }).expect("clock hit box")
+        };
+
+        engine.config.clock_style = ClockStyle::Classic;
+        engine.config.clock_scale = 1.0;
+        let d_base = get_clock_rect(&mut engine);
+        engine.config.clock_scale = 1.5;
+        let d_big = get_clock_rect(&mut engine);
+        assert!(d_big.h > d_base.h * 1.35, "expected bigger digital clock hit height: {} vs {}", d_big.h, d_base.h);
+
+        engine.config.clock_style = ClockStyle::AnalogDot;
+        engine.config.clock_scale = 1.0;
+        let a_base = get_clock_rect(&mut engine);
+        engine.config.clock_scale = 1.5;
+        let a_big = get_clock_rect(&mut engine);
+        assert!(a_big.w > a_base.w * 1.35 && a_big.h > a_base.h * 1.35, "expected bigger analog clock: {:?} vs {:?}", a_big, a_base);
+    }
 }

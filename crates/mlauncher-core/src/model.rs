@@ -404,6 +404,8 @@ pub struct LauncherConfig {
     // Home Widget settings
     #[serde(default)]
     pub clock_style: ClockStyle,
+    #[serde(default = "default_one")]
+    pub clock_scale: f32, // 0.60..=1.80
     #[serde(default = "default_true")]
     pub use_24h_clock: bool,
     #[serde(default = "default_true")]
@@ -484,6 +486,7 @@ impl Default for LauncherConfig {
             summary_batched_apps: HashSet::new(),
             usage_breaker_rules: Vec::new(),
             clock_style: ClockStyle::Classic,
+            clock_scale: 1.0,
             use_24h_clock: true,
             show_date: true,
             show_battery: true,

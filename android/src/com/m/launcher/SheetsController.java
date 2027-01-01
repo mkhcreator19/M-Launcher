@@ -1541,6 +1541,15 @@ public final class SheetsController {
                                         try { cfg.put("clock_style", choice); commitConfig(cfg, false); } catch (Throwable ignored) {}
                                     }));
                 }));
+        body.addView(sliderRow(
+                tr("Clock Size (%)", "Kích thước đồng hồ (%)"),
+                (int) Math.round(cfg.optDouble("clock_scale", 1.0) * 100.0),
+                60, 180, p, val -> {
+                    try {
+                        cfg.put("clock_scale", val / 100.0);
+                        commitConfigLive(cfg);
+                    } catch (Throwable ignored) {}
+                }));
         body.addView(toggleRow(tr("24-Hour Clock", "Định dạng 24 giờ"), null, cfg.optBoolean("use_24h_clock", true), p, c -> {
             try { cfg.put("use_24h_clock", c); commitConfig(cfg, false); } catch (Throwable ignored) {}
         }));

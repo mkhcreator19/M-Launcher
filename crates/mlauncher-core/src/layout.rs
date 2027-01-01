@@ -998,16 +998,18 @@ impl SceneState {
 
         // === AT-A-GLANCE M LAUNCHER WIDGET ===
         // 1. Clock
+        let clock_s = cfg.clock_scale.clamp(0.60, 1.80);
         match cfg.clock_style {
             ClockStyle::Hidden => {}
             ClockStyle::AnalogDot => {
-                let r = 44.0 * dp;
+                let r = 44.0 * clock_s * dp;
+                let sw_s = clock_s.sqrt();
                 let cx = left_pad + r + 2.0 * dp;
                 let cy = y + r + 2.0 * dp;
-                enc.circle(cx, cy, r, with_alpha(cc.surface, 0.45), cc.primary, 1.8 * dp);
+                enc.circle(cx, cy, r, with_alpha(cc.surface, 0.45), cc.primary, 1.8 * sw_s * dp);
 
                 let num_r = r * 0.77;
-                let num_sz = 10.5 * dp;
+                let num_sz = (10.5 * clock_s * dp).max(7.5 * dp);
                 for n in 1..=12u32 {
                     let ang = (n as f32 / 12.0) * std::f32::consts::TAU - std::f32::consts::FRAC_PI_2;
                     let nx = cx + ang.cos() * num_r;
@@ -1019,9 +1021,9 @@ impl SceneState {
                 let h_angle = (((time.hour_24 % 12) as f32 + time.minute as f32 / 60.0) / 12.0) * std::f32::consts::TAU
                     - std::f32::consts::FRAC_PI_2;
                 let m_angle = (time.minute as f32 / 60.0) * std::f32::consts::TAU - std::f32::consts::FRAC_PI_2;
-                enc.line(cx, cy, cx + h_angle.cos() * r * 0.42, cy + h_angle.sin() * r * 0.42, cc.primary, 2.8 * dp);
-                enc.line(cx, cy, cx + m_angle.cos() * r * 0.60, cy + m_angle.sin() * r * 0.60, cc.accent, 2.0 * dp);
-                enc.circle(cx, cy, 3.2 * dp, cc.primary, 0, 0.0);
+                enc.line(cx, cy, cx + h_angle.cos() * r * 0.42, cy + h_angle.sin() * r * 0.42, cc.primary, 2.8 * sw_s * dp);
+                enc.line(cx, cy, cx + m_angle.cos() * r * 0.60, cy + m_angle.sin() * r * 0.60, cc.accent, 2.0 * sw_s * dp);
+                enc.circle(cx, cy, 3.2 * sw_s * dp, cc.primary, 0, 0.0);
                 self.hit_boxes.push(HitBox {
                     rect: Rect {
                         x: (left_pad - 4.0 * dp).max(0.0),
@@ -1047,7 +1049,7 @@ impl SceneState {
                     ClockStyle::BoldModern => (50.0, 3),
                     _ => (46.0, 1),
                 };
-                let clock_px = size_dp * font_s * dp;
+                let clock_px = size_dp * font_s * clock_s * dp;
                 enc.text(left_pad, y + clock_px * 0.88, clock_px, cc.primary, 0, weight, content_w, &clock_str);
                 let clock_hit_w = ((clock_str.chars().count() as f32 * clock_px * 0.65).max(190.0 * dp))
                     .min(content_w);
