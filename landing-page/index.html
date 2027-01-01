@@ -3,40 +3,43 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>M Launcher — Trình khởi chạy Android tối giản viết bằng Rust</title>
-  <meta name="description" content="M Launcher v1.0.0: Trình khởi chạy Android tối giản viết bằng Rust native (725 KB), bộ icon vector M Linear Gradient (124+ quy tắc v9), làm mờ kính thời gian thực Android 12+, phím tắt ứng dụng kèm icon, Predictive Back, sao lưu tệp .json SAF, ảnh nền chống chớp đen 0ms và tiết kiệm tới 80% RAM." />
+  <title>M Launcher — Trình khởi chạy Android kính lỏng viết bằng Rust</title>
+  <meta name="description" content="M Launcher v1.0.0 (725 KB): Trình khởi chạy Android tối giản viết bằng Rust native, hiệu ứng kính lỏng Liquid Glass, thanh trượt Độ trong suốt (0%–75%), kích thước đồng hồ (60%–180%), bộ icon M Linear Gradient v9 (124+ quy tắc), App Shortcuts, Predictive Back, sao lưu SAF .json và tiết kiệm tới 80% RAM." />
   <link rel="icon" type="image/png" href="assets/mlauncher-logo.png" />
   <link rel="apple-touch-icon" href="assets/mlauncher-logo.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <div class="aurora-bg" aria-hidden="true"></div>
+
+  <!-- Floating Liquid Glass Header -->
   <header class="site-header">
-    <div class="container header-inner">
+    <div class="header-inner">
       <a class="brand" href="index.html">
-        <img class="brand-logo" src="assets/mlauncher-logo.png" alt="M Launcher logo" width="34" height="34" />
+        <img class="brand-logo" src="assets/mlauncher-logo.png" alt="M Launcher logo" width="32" height="32" />
         <span>M Launcher</span>
       </a>
 
       <nav class="nav-links" aria-label="Điều hướng chính">
+        <a href="#gallery" data-vi="Giao diện thật" data-en="Screenshots">Giao diện thật</a>
         <a href="#features" data-vi="Tính năng" data-en="Features">Tính năng</a>
         <a href="#playground" data-vi="Dùng thử" data-en="Playground">Dùng thử</a>
         <a href="#benchmarks" data-vi="Hiệu năng" data-en="Benchmarks">Hiệu năng</a>
         <a href="#install" data-vi="Cài đặt" data-en="Install">Cài đặt</a>
         <a href="privacy.html" data-vi="Bảo mật" data-en="Privacy">Bảo mật</a>
-        <a href="terms.html" data-vi="Điều khoản" data-en="Terms">Điều khoản</a>
       </nav>
 
       <div class="header-actions">
-        <div class="lang-toggle" role="group" aria-label="Language">
+        <div class="pill-toggle" role="group" aria-label="Language">
           <button type="button" class="lang-btn active" data-lang="vi">VI</button>
           <button type="button" class="lang-btn" data-lang="en">EN</button>
         </div>
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện sáng/tối">
+          <svg id="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg id="theme-icon-moon" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
         <a class="btn btn-primary btn-sm" href="https://github.com/mkhcreator19/M-Launcher/releases/download/v1.0.0/M-Launcher-v1.0.0.apk" target="_blank" rel="noopener noreferrer">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="7 10 12 15 17 10" />
-            <line x1="12" y1="15" x2="12" y2="3" />
-          </svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span data-vi="Tải v1.0.0" data-en="Get v1.0.0">Tải v1.0.0</span>
         </a>
       </div>
@@ -44,404 +47,359 @@
   </header>
 
   <main>
-    <!-- Hero -->
+    <!-- Hero with 3-Phone Real-Device Fanned Showcase -->
     <section class="hero">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <div class="badge">
+          <div class="hero-badge">
             <span class="badge-dot"></span>
-            <span data-vi="Phát hành đầu tiên · v1.0.0 (Build 1) · Lõi Rust &amp; Mượt 144 Hz" data-en="Initial Release · v1.0.0 (Build 1) · Native Rust Core &amp; 144 Hz">Phát hành đầu tiên · v1.0.0 (Build 1) · Lõi Rust &amp; Mượt 144 Hz</span>
+            <span data-vi="v1.0.0 (Build 1) · Liquid Glass · Lõi Rust 572 KB" data-en="v1.0.0 (Build 1) · Liquid Glass · 572 KB Rust Core">v1.0.0 (Build 1) · Liquid Glass · Lõi Rust 572 KB</span>
           </div>
 
           <h1>
-            <span class="hero-gradient" data-vi="Nhẹ như gió. Mượt 144 Hz. Viết bằng Rust." data-en="Feather-light. 144 Hz smooth. Built in Rust.">Nhẹ như gió. Mượt 144 Hz. Viết bằng Rust.</span>
+            <span class="hero-gradient" data-vi="Kính lỏng tinh tế. Nhẹ 725&nbsp;KB. Mượt 144&nbsp;Hz." data-en="Liquid Glass. 725&nbsp;KB light. 144&nbsp;Hz smooth.">Kính lỏng tinh tế. Nhẹ 725&nbsp;KB. Mượt 144&nbsp;Hz.</span>
           </h1>
 
-          <p class="hero-lead" data-vi="M Launcher mang lại trải nghiệm màn hình chính Android tối giản, siêu tốc với lõi Rust 725 KB: mở khoá tức thì 0–1 ms, bộ icon vector M Linear Gradient (v9 · 124+ quy tắc), làm mờ kính thời gian thực Android 12+, phím tắt ứng dụng kèm icon, Predictive Back, sao lưu tệp .json SAF và RAM thấp hơn tới 80% — 0 quảng cáo, 0 theo dõi." data-en="M Launcher delivers a calm, blazing-fast Android home screen built in a 725 KB Rust core: instant 0–1 ms unlock, M Linear Gradient vector icons (v9 · 124+ rules), Android 12+ real-time glass blur, App Shortcuts with icons, Predictive Back, SAF .json backup, and up to 80% lower RAM — zero ads or tracking.">
-            M Launcher mang lại trải nghiệm màn hình chính Android tối giản, siêu tốc với lõi Rust 725 KB: mở khoá tức thì 0–1 ms, bộ icon vector M Linear Gradient (v9 · 124+ quy tắc), làm mờ kính thời gian thực Android 12+, phím tắt ứng dụng kèm icon, Predictive Back, sao lưu tệp .json SAF và RAM thấp hơn tới 80% — 0 quảng cáo, 0 theo dõi.
+          <p class="hero-lead" data-vi="Trình khởi chạy Android tối giản viết bằng Rust native: menu nổi Liquid Glass phản quang Fresnel, tuỳ chỉnh độ trong suốt &amp; kích thước đồng hồ, bộ icon vector M Linear Gradient v9 (124+ quy tắc), tiết kiệm tới 80% RAM — 0 quảng cáo, 0 theo dõi." data-en="A calm, blazing-fast Android home screen built in native Rust: compact Liquid Glass floating cards with Fresnel specular rims, live transparency &amp; clock size sliders, M Linear Gradient v9 icons (124+ rules), and up to 80% less RAM — zero ads or tracking.">
+            Trình khởi chạy Android tối giản viết bằng Rust native: menu nổi Liquid Glass phản quang Fresnel, tuỳ chỉnh độ trong suốt &amp; kích thước đồng hồ, bộ icon vector M Linear Gradient v9 (124+ quy tắc), tiết kiệm tới 80% RAM — 0 quảng cáo, 0 theo dõi.
           </p>
 
           <div class="hero-cta">
             <a class="btn btn-primary" href="https://github.com/mkhcreator19/M-Launcher/releases/download/v1.0.0/M-Launcher-v1.0.0.apk" target="_blank" rel="noopener noreferrer">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
-              </svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               <span data-vi="Tải APK v1.0.0 (725 KB)" data-en="Download APK v1.0.0 (725 KB)">Tải APK v1.0.0 (725 KB)</span>
             </a>
-            <a class="btn btn-secondary" href="#playground" data-vi="Dùng thử tương tác" data-en="Try Live Demo">Dùng thử tương tác</a>
+            <a class="btn btn-secondary" href="#playground" data-vi="Dùng thử trực tiếp" data-en="Try Live Demo">Dùng thử trực tiếp</a>
           </div>
 
-          <div class="hero-meta">
-            <span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
-              arm64-v8a
-            </span>
-            <span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
-              <span data-vi="Căn trang ELF 16 KB" data-en="16 KB ELF aligned">Căn trang ELF 16 KB</span>
-            </span>
-            <span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
-              Android 8.0 – 17
-            </span>
-            <span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
-              <span data-vi="0 quảng cáo · 0 tài khoản" data-en="0 ads · 0 accounts">0 quảng cáo · 0 tài khoản</span>
-            </span>
+          <div class="hero-specs">
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>arm64-v8a</span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg><span data-vi="Căn trang ELF 16 KB" data-en="16 KB ELF aligned">Căn trang ELF 16 KB</span></span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>Android 8.0 – 17</span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg><span data-vi="100% offline &amp; riêng tư" data-en="100% offline &amp; private">100% offline &amp; riêng tư</span></span>
           </div>
         </div>
 
-        <div class="hero-visual">
-          <div class="hero-art-card">
-            <img src="assets/hero-showcase.jpg" alt="M Launcher 3D flagship smartphone showcase with minimal home screen and emerald alphabet wave" />
+        <div class="hero-stage" aria-label="Ảnh chụp thực tế M Launcher trên Android">
+          <div class="stage-glow"></div>
+          <div class="hero-phone left">
+            <img src="assets/screens/popup-compact.jpg" alt="M Launcher compact Liquid Glass App Popup" />
           </div>
-          <div class="hero-chips-wrap">
-            <div class="float-chip chip-tl"><strong>725 KB</strong> <span data-vi="Dung lượng APK" data-en="APK Size">Dung lượng APK</span></div>
-            <div class="float-chip chip-tr"><strong>−80%</strong> <span data-vi="RAM chạy ngầm" data-en="Idle RAM">RAM chạy ngầm</span></div>
-            <div class="float-chip chip-bl"><strong>0–1 ms</strong> <span data-vi="Mở lại Home" data-en="Unlock Resume">Mở lại Home</span></div>
-            <div class="float-chip chip-br"><strong>144 Hz</strong> <span data-vi="Vật lý native" data-en="Native Physics">Vật lý native</span></div>
+          <div class="hero-phone center">
+            <img src="assets/screens/home.jpg" alt="M Launcher home screen with M Linear Gradient v9 icons" />
+          </div>
+          <div class="hero-phone right">
+            <img src="assets/screens/search-glass.jpg" alt="M Launcher Liquid Glass Smart Search" />
+          </div>
+
+          <div class="metric-chip chip-1">
+            <strong>725 KB</strong>
+            <span data-vi="Dung lượng APK" data-en="Signed APK">Dung lượng APK</span>
+          </div>
+          <div class="metric-chip chip-2">
+            <strong>−80% RAM</strong>
+            <span data-vi="So với OriginOS" data-en="vs. OriginOS">So với OriginOS</span>
+          </div>
+          <div class="metric-chip chip-3">
+            <strong>144 Hz</strong>
+            <span data-vi="Chuyển cảnh mượt" data-en="Zero-alloc loop">Chuyển cảnh mượt</span>
+          </div>
+          <div class="metric-chip chip-4">
+            <strong>0–1 ms</strong>
+            <span data-vi="Mở khoá tức thì" data-en="Instant unlock">Mở khoá tức thì</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Metrics Ribbon -->
+      <div class="container">
+        <div class="stats-ribbon glass-card" data-reveal>
+          <div class="stat-tile">
+            <div class="stat-val">572 KB</div>
+            <div class="stat-lbl" data-vi="Lõi Rust native (libmlauncher.so)" data-en="Native Rust core (libmlauncher.so)">Lõi Rust native (libmlauncher.so)</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-val">124+</div>
+            <div class="stat-lbl" data-vi="Quy tắc icon vector v9 vẽ riêng" data-en="Bespoke v9 vector icon rules">Quy tắc icon vector v9 vẽ riêng</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-val">0%–75%</div>
+            <div class="stat-lbl" data-vi="Độ trong suốt Liquid Glass" data-en="Live Liquid Glass transparency">Độ trong suốt Liquid Glass</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-val">60–180%</div>
+            <div class="stat-lbl" data-vi="Tuỳ chỉnh kích thước đồng hồ" data-en="Scalable clock size range">Tuỳ chỉnh kích thước đồng hồ</div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Bento Artwork Feature Showcase -->
+    <!-- Real-Device Screenshots Gallery -->
+    <section class="section" id="gallery">
+      <div class="container">
+        <div class="section-head" data-reveal>
+          <div class="section-eyebrow" data-vi="Ảnh chụp thực tế" data-en="Real Hardware">Ảnh chụp thực tế</div>
+          <h2 data-vi="Mọi chi tiết trên thiết bị Android thật" data-en="Captured directly on real Android hardware">Mọi chi tiết trên thiết bị Android thật</h2>
+          <p data-vi="Bấm vào từng ảnh để xem phóng to độ phân giải cao." data-en="Tap any screen to inspect it full-size.">Bấm vào từng ảnh để xem phóng to độ phân giải cao.</p>
+        </div>
+
+        <div class="gallery-grid" data-reveal>
+          <article class="screen-card glass-card" data-full="assets/screens/home.jpg">
+            <div class="screen-frame"><img src="assets/screens/home.jpg" alt="Màn hình chính M Launcher" loading="lazy" /></div>
+            <div class="screen-meta">
+              <h3 data-vi="Màn hình chính &amp; Icon v9" data-en="Home Screen &amp; v9 Icons">Màn hình chính &amp; Icon v9</h3>
+              <p data-vi="Bố cục tối giản, đồng hồ linh hoạt, thời tiết gốc và thanh Wave Alphabet cạnh phải." data-en="Calm layout, scalable clock, stock weather, and right-edge Wave Alphabet.">Bố cục tối giản, đồng hồ linh hoạt, thời tiết gốc và thanh Wave Alphabet cạnh phải.</p>
+            </div>
+          </article>
+
+          <article class="screen-card glass-card" data-full="assets/screens/search-glass.jpg">
+            <div class="screen-frame"><img src="assets/screens/search-glass.jpg" alt="Tìm kiếm thông minh Liquid Glass" loading="lazy" /></div>
+            <div class="screen-meta">
+              <h3 data-vi="Tìm kiếm Liquid Glass (↵)" data-en="Liquid Glass Search (↵)">Tìm kiếm Liquid Glass (↵)</h3>
+              <p data-vi="Tìm tiếng Việt không dấu, lối tắt, danh bạ, máy tính — nhấn Enter mở ngay kết quả #1." data-en="Diacritic-free Vietnamese search, shortcuts, contacts, math — Enter launches #1.">Tìm tiếng Việt không dấu, lối tắt, danh bạ, máy tính — nhấn Enter mở ngay kết quả #1.</p>
+            </div>
+          </article>
+
+          <article class="screen-card glass-card" data-full="assets/screens/popup-compact.jpg">
+            <div class="screen-frame"><img src="assets/screens/popup-compact.jpg" alt="App Popup thu gọn kèm App Shortcuts" loading="lazy" /></div>
+            <div class="screen-meta">
+              <h3 data-vi="App Popup &amp; Lối tắt nhanh" data-en="Compact Popup &amp; Shortcuts">App Popup &amp; Lối tắt nhanh</h3>
+              <p data-vi="Thẻ nổi tự ôm nội dung, hiển thị icon lối tắt thật và nút gạt Dùng icon gốc từng app." data-en="Content-hugging card with real shortcut icons and per-app Original Icon toggle.">Thẻ nổi tự ôm nội dung, hiển thị icon lối tắt thật và nút gạt Dùng icon gốc từng app.</p>
+            </div>
+          </article>
+
+          <article class="screen-card glass-card" data-full="assets/screens/favorites-glass.jpg">
+            <div class="screen-frame"><img src="assets/screens/favorites-glass.jpg" alt="Sắp xếp ứng dụng Yêu thích kính lỏng" loading="lazy" /></div>
+            <div class="screen-meta">
+              <h3 data-vi="Sắp xếp Yêu thích mượt mà" data-en="Drag-Reorder Favorites">Sắp xếp Yêu thích mượt mà</h3>
+              <p data-vi="Kéo thả ≡ bằng GPU 144 Hz hoặc bấm ↑ ↓, các hàng ghim đồng bộ chất liệu kính lỏng." data-en="144 Hz GPU ≡ drag-and-drop or ↑ ↓ buttons with matching Liquid Glass pills.">Kéo thả ≡ bằng GPU 144 Hz hoặc bấm ↑ ↓, các hàng ghim đồng bộ chất liệu kính lỏng.</p>
+            </div>
+          </article>
+
+          <article class="screen-card glass-card" data-full="assets/screens/settings-glass.jpg">
+            <div class="screen-frame"><img src="assets/screens/settings-glass.jpg" alt="Cài đặt kích thước đồng hồ và kính lỏng" loading="lazy" /></div>
+            <div class="screen-meta">
+              <h3 data-vi="Cài đặt gọn &amp; Cỡ đồng hồ" data-en="Compact Settings &amp; Clock">Cài đặt gọn &amp; Cỡ đồng hồ</h3>
+              <p data-vi="Thanh kéo pill trên đầu thẻ, nút gạt sáng rõ, trượt kích thước đồng hồ 60%–180% trực tiếp." data-en="Top drag-down pill, crisp ON switches, and live 60%–180% clock size slider.">Thanh kéo pill trên đầu thẻ, nút gạt sáng rõ, trượt kích thước đồng hồ 60%–180% trực tiếp.</p>
+            </div>
+          </article>
+
+          <article class="screen-card glass-card" data-full="assets/screens/calendar-glass.jpg">
+            <div class="screen-frame"><img src="assets/screens/calendar-glass.jpg" alt="Hộp thoại Lịch trình kèm nút ẩn xem trước" loading="lazy" /></div>
+            <div class="screen-meta">
+              <h3 data-vi="Lịch trình &amp; Ẩn xem trước" data-en="Agenda &amp; Hide Preview">Lịch trình &amp; Ẩn xem trước</h3>
+              <p data-vi="Bật/tắt nhanh dòng xem trước sự kiện ngay trong hộp thoại Lịch, mở app Lịch hệ thống tức thì." data-en="Toggle the upcoming event line right inside Agenda and jump straight to Calendar.">Bật/tắt nhanh dòng xem trước sự kiện ngay trong hộp thoại Lịch, mở app Lịch hệ thống tức thì.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Liquid Glass Bento Features -->
     <section class="section" id="features">
       <div class="container">
         <div class="section-head" data-reveal>
-          <div class="section-eyebrow" data-vi="Kiến trúc &amp; Thiết kế" data-en="Architecture &amp; Craft">Kiến trúc &amp; Thiết kế</div>
-          <h2 data-vi="Được tạo ra cho tốc độ thật và sự tĩnh lặng" data-en="Engineered for real speed and calm focus">Được tạo ra cho tốc độ thật và sự tĩnh lặng</h2>
-          <p data-vi="Từ lõi xử lý Rust 571 KB mượt 120/144 Hz đến bộ icon vector M Linear Gradient và thẻ thông báo nổi co giãn, mọi chi tiết đều ưu tiên tốc độ thật và quyền riêng tư tuyệt đối." data-en="From the 571 KB 120/144 Hz Rust core to the M Linear Gradient vector pack and auto-sizing floating cards, every detail prioritizes real speed and strict privacy.">
-            Từ lõi xử lý Rust 571 KB mượt 120/144 Hz đến bộ icon vector M Linear Gradient và thẻ thông báo nổi co giãn, mọi chi tiết đều ưu tiên tốc độ thật và quyền riêng tư tuyệt đối.
-          </p>
+          <div class="section-eyebrow" data-vi="Điểm nổi bật" data-en="Key Highlights">Điểm nổi bật</div>
+          <h2 data-vi="Tốc độ gốc từ Rust. Chất liệu kính lỏng." data-en="Native Rust speed. Crafted Liquid Glass.">Tốc độ gốc từ Rust. Chất liệu kính lỏng.</h2>
+          <p data-vi="Thiết kế lại toàn diện để vừa cực nhẹ RAM, vừa mang lại trải nghiệm chạm mượt mà và tinh tế nhất." data-en="Engineered to stay ultra-light on RAM while delivering tactile, modern optical depth.">Thiết kế lại toàn diện để vừa cực nhẹ RAM, vừa mang lại trải nghiệm chạm mượt mà và tinh tế nhất.</p>
         </div>
 
-        <div class="bento-art-grid">
-          <article class="art-card" data-reveal>
-            <div class="art-media">
-              <span class="art-tag" data-vi="LÕI RUST NATIVE" data-en="NATIVE RUST CORE">LÕI RUST NATIVE</span>
-              <img src="assets/feature-rust-engine.jpg" alt="3D glass microchip core representing M Launcher native Rust engine" loading="lazy" />
-            </div>
-            <div class="art-body">
-              <h3 data-vi="Siêu nhẹ 571 KB · Mở khoá 0–1 ms · LTPO/UDFPS mượt" data-en="571 KB Core · 0–1 ms Unlock · Smooth LTPO/UDFPS">Siêu nhẹ 571 KB · Mở khoá 0–1 ms · LTPO/UDFPS mượt</h3>
-              <p data-vi="Toàn bộ bố cục, chuyển cảnh mờ-trượt Home ↔ Tất cả ứng dụng, đàn hồi Wave Alphabet và tìm kiếm chạy trong libmlauncher.so (căn trang ELF 16 KB). onResume() đạt 0–1 ms (0 IPC chặn UI), tương thích mượt màn hình LTPO/UDFPS Android 11–17." data-en="Layout, Home ↔ All Apps cross-fade/parallax transitions, Wave Alphabet springs, and search run natively in libmlauncher.so (16 KB ELF aligned). Zero-IPC onResume() finishes in 0–1 ms with seamless LTPO/UDFPS refresh-rate support on Android 11–17.">
-                Toàn bộ bố cục, chuyển cảnh mờ-trượt Home ↔ Tất cả ứng dụng, đàn hồi Wave Alphabet và tìm kiếm chạy trong <code>libmlauncher.so</code> (căn trang ELF 16 KB). <code>onResume()</code> đạt 0–1 ms (0 IPC chặn UI), tương thích mượt màn hình LTPO/UDFPS Android 11–17.
-              </p>
-            </div>
+        <div class="bento-grid" data-reveal>
+          <article class="bento-card glass-card span-7">
+            <div class="bento-media"><img src="assets/feature-notifications-glass.jpg" alt="Liquid Glass optical shader" loading="lazy" /></div>
+            <span class="bento-tag" data-vi="Kính lỏng đa lớp" data-en="Optical Liquid Glass">Kính lỏng đa lớp</span>
+            <h3 data-vi="Liquid Glass &amp; Thanh trượt Độ trong suốt (0%–75%)" data-en="Liquid Glass &amp; Live Transparency (0%–75%)">Liquid Glass &amp; Thanh trượt Độ trong suốt (0%–75%)</h3>
+            <p data-vi="Shader quang học cache sẵn (0 cấp phát mỗi frame ở 144 Hz) với vệt sáng caustic, ánh phản xạ màu nhấn và viền Fresnel 24 dp. Tuỳ chỉnh độ trong suốt xem trước ngay khi kéo — lưu đĩa bất đồng bộ không khựng UI." data-en="Zero-allocation cached optical shaders at 144 Hz with caustic dome sheen, accent bounce, and 24 dp Fresnel bevel rims. Adjust transparency live while dragging with async non-blocking disk saves.">Shader quang học cache sẵn (0 cấp phát mỗi frame ở 144 Hz) với vệt sáng caustic, ánh phản xạ màu nhấn và viền Fresnel 24 dp. Tuỳ chỉnh độ trong suốt xem trước ngay khi kéo — lưu đĩa bất đồng bộ không khựng UI.</p>
           </article>
 
-          <article class="art-card" data-reveal>
-            <div class="art-media">
-              <span class="art-tag" data-vi="THAO TÁC MỘT TAY" data-en="ONE-HANDED UX">THAO TÁC MỘT TAY</span>
-              <img src="assets/feature-wave-onehand.jpg" alt="Minimalist 3D phone ergonomics illustrating curved thumb Wave Alphabet arc" loading="lazy" />
-            </div>
-            <div class="art-body">
-              <h3 data-vi="Wave Alphabet &amp; Tìm kiếm nổi tự co giãn" data-en="Wave Alphabet &amp; Auto-Sizing Search">Wave Alphabet &amp; Tìm kiếm nổi tự co giãn</h3>
-              <p data-vi="Rê ngón cái dọc cạnh phải để nhảy tức thì tới mọi ứng dụng. Hộp tìm kiếm nổi gọn chỉ hiện gợi ý khi nhập chữ, tự giãn mượt theo số kết quả (tiếng Việt không dấu, danh bạ, máy tính)." data-en="Glide your thumb along the right edge to jump straight to any app. The floating search card stays clean until you type, smoothly resizing to fit matching apps, contacts, and math.">
-                Rê ngón cái dọc cạnh phải để nhảy tức thì tới mọi ứng dụng. Hộp tìm kiếm nổi gọn chỉ hiện gợi ý khi nhập chữ, tự giãn mượt theo số kết quả (tiếng Việt không dấu, danh bạ, máy tính).
-              </p>
-            </div>
+          <article class="bento-card glass-card span-5">
+            <div class="bento-media"><img src="assets/feature-rust-engine.jpg" alt="Native Rust core" loading="lazy" /></div>
+            <span class="bento-tag" data-vi="Lõi Rust 572 KB" data-en="572 KB Rust Core">Lõi Rust 572 KB</span>
+            <h3 data-vi="Siêu tốc 144 Hz &amp; Mở khoá 0–1 ms" data-en="144 Hz Smooth &amp; 0–1 ms Unlock">Siêu tốc 144 Hz &amp; Mở khoá 0–1 ms</h3>
+            <p data-vi="Tối ưu vòng lặp vẽ zero-alloc (tái sử dụng buffer UTF-8, bỏ qua ellipsize khi không cần), tương thích LTPO/UDFPS và tuỳ chọn ảnh nền chống chớp đen cho Vivo/OriginOS." data-en="Zero-alloc draw loop (reusable UTF-8 buffer, fast ellipsize skip), seamless LTPO/UDFPS support, and optional anti-black wallpaper underlay for Vivo/OriginOS.">Tối ưu vòng lặp vẽ zero-alloc (tái sử dụng buffer UTF-8, bỏ qua ellipsize khi không cần), tương thích LTPO/UDFPS và tuỳ chọn ảnh nền chống chớp đen cho Vivo/OriginOS.</p>
           </article>
 
-          <article class="art-card" data-reveal>
-            <div class="art-media">
-              <span class="art-tag" data-vi="KÍNH LỎNG &amp; THÔNG BÁO" data-en="LIQUID GLASS &amp; CARDS">KÍNH LỎNG &amp; THÔNG BÁO</span>
-              <img src="assets/feature-notifications-glass.jpg" alt="Floating frosted glass notification cards with glowing emerald strip and circular clock ring" loading="lazy" />
-            </div>
-            <div class="art-body">
-              <h3 data-vi="Hiệu ứng Liquid Glass, Độ trong suốt &amp; Menu nổi gọn" data-en="Liquid Glass, Transparency Slider &amp; Compact Cards">Hiệu ứng Liquid Glass, Độ trong suốt &amp; Menu nổi gọn</h3>
-              <p data-vi="Mọi hộp thoại, menu cài đặt và pop-up ứng dụng nổi gọn dạng thẻ kính lỏng 24 dp phản quang Fresnel, đi kèm thanh trượt Độ trong suốt (0%–75%) xem trước trực tiếp khi kéo và vuốt thanh tiêu đề xuống để đóng nhanh." data-en="Every dialog, settings menu, and app pop-up floats as a compact 24 dp Liquid Glass card with Fresnel specular rims, a live 0%–75% transparency slider, and swipe-down-to-dismiss headers.">
-                Mọi hộp thoại, menu cài đặt và pop-up ứng dụng nổi gọn dạng thẻ kính lỏng 24 dp phản quang Fresnel, đi kèm thanh trượt Độ trong suốt (0%–75%) xem trước trực tiếp khi kéo và vuốt thanh tiêu đề xuống để đóng nhanh.
-              </p>
-            </div>
+          <article class="bento-card glass-card span-4">
+            <div class="bento-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"/></svg></div>
+            <h3 data-vi="M Linear Gradient v9" data-en="M Linear Gradient v9">M Linear Gradient v9</h3>
+            <p data-vi="Hơn 124 quy tắc icon vẽ riêng (nhiều app Việt: Zalo, VCB, TCB, MoMo, Shopee, VNeID…), tự trích xuất màu gốc và nút gạt Dùng icon gốc từng app." data-en="124+ bespoke vector rules extracting brand hues from stock icons, plus a per-app Original Icon toggle, 7 masks, and Play Store icon pack support.">Hơn 124 quy tắc icon vẽ riêng (nhiều app Việt: Zalo, VCB, TCB, MoMo, Shopee, VNeID…), tự trích xuất màu gốc và nút gạt Dùng icon gốc từng app.</p>
           </article>
 
-          <article class="art-card" data-reveal>
-            <div class="art-media">
-              <span class="art-tag" data-vi="RIÊNG TƯ MẶC ĐỊNH" data-en="PRIVACY BY DEFAULT">RIÊNG TƯ MẶC ĐỊNH</span>
-              <img src="assets/feature-privacy-shield.jpg" alt="Sculpted obsidian glass shield with glowing emerald crystal core representing offline privacy" loading="lazy" />
-            </div>
-            <div class="art-body">
-              <h3 data-vi="100% xử lý cục bộ · Không quyền bộ nhớ · Không quảng cáo" data-en="100% On-Device · Zero Storage Perm · Zero Ads">100% xử lý cục bộ · Không quyền bộ nhớ · Không quảng cáo</h3>
-              <p data-vi="Thông báo và dữ liệu sử dụng chỉ xử lý trong RAM máy. Ảnh nền chống chớp đen chọn qua Android Photo Picker (không cần quyền bộ nhớ), lưu cục bộ cùng mlauncher_config.json và xoá sạch bất cứ lúc nào." data-en="Notifications and usage stats stay strictly in RAM. Optional anti-black wallpaper uses Android Photo Picker (zero storage permission), stored locally alongside mlauncher_config.json with zero tracking.">
-                Thông báo và dữ liệu sử dụng chỉ xử lý trong RAM máy. Ảnh nền chống chớp đen chọn qua Android Photo Picker (không cần quyền bộ nhớ), lưu cục bộ cùng <code>mlauncher_config.json</code> và xoá sạch bất cứ lúc nào.
-              </p>
-            </div>
-          </article>
-        </div>
-
-        <div class="mini-features-grid" data-reveal>
-          <article class="mini-card">
-            <div class="icon-box">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2" /></svg>
-            </div>
-            <h3 data-vi="M Linear Gradient v9 &amp; Dùng icon gốc" data-en="M Linear Gradient v9 &amp; Original Icons">M Linear Gradient v9 &amp; Dùng icon gốc</h3>
-            <p data-vi="Hơn 124 quy tắc vector 192×192 tự trích xuất màu từ icon gốc (nhiều app Việt), gạt Dùng icon gốc cho từng app, 7 hình dạng và nạp gói CH Play." data-en="124+ bespoke 192×192 vector rules extracting colors from original icons, per-app Original Icon toggle, 7 shapes, and Play Store pack support.">Hơn 124 quy tắc vector 192×192 tự trích xuất màu từ icon gốc (nhiều app Việt), gạt Dùng icon gốc cho từng app, 7 hình dạng và nạp gói CH Play.</p>
+          <article class="bento-card glass-card span-4">
+            <div class="bento-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div>
+            <h3 data-vi="Enter mở ngay &amp; Shortcuts" data-en="Enter Launch &amp; Shortcuts">Enter mở ngay &amp; Shortcuts</h3>
+            <p data-vi="Gõ tiếng Việt không dấu, danh bạ, phép tính (25*4) — nhấn Enter mở thẳng kết quả #1 (↵). Vuốt phải mở App Shortcuts kèm icon thật và hỗ trợ Predictive Back." data-en="Diacritic-free search, contacts, math — Enter launches #1 (↵). Swipe right for real-icon App Shortcuts and native Android 13+ Predictive Back.">Gõ tiếng Việt không dấu, danh bạ, phép tính (25*4) — nhấn Enter mở thẳng kết quả #1 (↵). Vuốt phải mở App Shortcuts kèm icon thật và hỗ trợ Predictive Back.</p>
           </article>
 
-          <article class="mini-card">
-            <div class="icon-box">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="M21 15l-5-5L5 21" /></svg>
-            </div>
-            <h3 data-vi="Mở khoá 0–1 ms &amp; Ảnh nền chống chớp đen" data-en="0–1 ms Unlock &amp; Anti-Black Wallpaper">Mở khoá 0–1 ms &amp; Ảnh nền chống chớp đen</h3>
-            <p data-vi="Loại bỏ IPC chặn UI trên onResume(), tương thích LTPO/UDFPS và lớp ảnh nền đệm RGB_565 (Photo Picker, 0 quyền bộ nhớ) cho Vivo/OriginOS." data-en="Zero-IPC onResume(), LTPO/UDFPS harmony, and optional RGB_565 wallpaper underlay via Photo Picker (zero storage permission) for Vivo/OriginOS.">Loại bỏ IPC chặn UI trên onResume(), tương thích LTPO/UDFPS và lớp ảnh nền đệm RGB_565 (Photo Picker, 0 quyền bộ nhớ) cho Vivo/OriginOS.</p>
-          </article>
-
-          <article class="mini-card">
-            <div class="icon-box">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3" /><line x1="3" y1="10" x2="21" y2="10" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="16" y1="2" x2="16" y2="6" /></svg>
-            </div>
-            <h3 data-vi="Thời tiết gốc, Thông báo &amp; Menu tối giản" data-en="Native Weather, Alerts &amp; Clean Menus">Thời tiết gốc, Thông báo &amp; Menu tối giản</h3>
-            <p data-vi="Cả widget lẫn thông báo thời tiết Google đều mở thẳng app Thời tiết mặc định. Menu cài đặt chữ đậm tối giản, không emoji rối mắt." data-en="Both Home widget and Google weather alerts open stock Weather directly. Clean bold Settings menus with zero emoji clutter.">Cả widget lẫn thông báo thời tiết Google đều mở thẳng app Thời tiết mặc định. Menu cài đặt chữ đậm tối giản, không emoji rối mắt.</p>
-          </article>
-
-          <article class="mini-card">
-            <div class="icon-box">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3a14 14 0 0 1 0 18" /><path d="M12 3a14 14 0 0 0 0 18" /></svg>
-            </div>
-            <h3 data-vi="App Shortcuts, Predictive Back &amp; SAF .json" data-en="App Shortcuts, Predictive Back &amp; SAF .json">App Shortcuts, Predictive Back &amp; SAF .json</h3>
-            <p data-vi="Lối tắt nhanh kèm icon thật, nhấn Enter mở ngay kết quả #1, cử chỉ Predictive Back Android 13+, sao lưu .json không cần quyền bộ nhớ &amp; tự đổi VI/EN." data-en="App Shortcuts with real icons, Enter-to-launch Search, Android 13+ Predictive Back, zero-permission SAF .json backup &amp; auto VI/EN locale.">Lối tắt nhanh kèm icon thật, nhấn Enter mở ngay kết quả #1, cử chỉ Predictive Back Android 13+, sao lưu .json không cần quyền bộ nhớ &amp; tự đổi VI/EN.</p>
+          <article class="bento-card glass-card span-4">
+            <div class="bento-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+            <h3 data-vi="100% Riêng tư &amp; SAF .json" data-en="100% Private &amp; SAF .json">100% Riêng tư &amp; SAF .json</h3>
+            <p data-vi="Không quảng cáo, không tài khoản, không theo dõi. Xuất/nhập tệp sao lưu .json qua Android SAF (0 quyền bộ nhớ), tự chuyển VI/EN theo máy." data-en="Zero ads, zero accounts, zero tracking. Export/import .json backups via Android SAF (zero storage permission), with automatic VI/EN locale.">Không quảng cáo, không tài khoản, không theo dõi. Xuất/nhập tệp sao lưu .json qua Android SAF (0 quyền bộ nhớ), tự chuyển VI/EN theo máy.</p>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- Live Interactive Playground -->
+    <!-- Upgraded Interactive Liquid Glass Playground -->
     <section class="section" id="playground">
       <div class="container">
         <div class="section-head" data-reveal>
-          <div class="section-eyebrow" data-vi="Trải nghiệm trực tiếp" data-en="Interactive Playground">Trải nghiệm trực tiếp</div>
-          <h2 data-vi="Tuỳ biến ngay trên trình duyệt của bạn" data-en="Test drive the interface right here">Tuỳ biến ngay trên trình duyệt của bạn</h2>
-          <p data-vi="Thử đổi hình dạng biểu tượng, đồng bộ màu sắc, bấm đồng hồ mở báo thức, vuốt thẻ thông báo hoặc rê dãy chữ cái Wave Alphabet." data-en="Switch icon shapes and accent colors live, tap the clock for alarms, swipe the notification card, or scrub the Wave Alphabet.">
-            Thử đổi hình dạng biểu tượng, đồng bộ màu sắc, bấm đồng hồ mở báo thức, vuốt thẻ thông báo hoặc rê dãy chữ cái Wave Alphabet.
-          </p>
+          <div class="section-eyebrow" data-vi="Dùng thử tương tác" data-en="Live Playground">Dùng thử tương tác</div>
+          <h2 data-vi="Chạm thử kính lỏng ngay trên trình duyệt" data-en="Play with Liquid Glass right here">Chạm thử kính lỏng ngay trên trình duyệt</h2>
+          <p data-vi="Chuyển giữa Màn hình chính, Tìm kiếm, App Popup — thử kéo Độ trong suốt, Kích thước đồng hồ và bật/tắt Liquid Glass." data-en="Switch between Home, Search, and App Popup — drag transparency, clock size, and toggle Liquid Glass live.">Chuyển giữa Màn hình chính, Tìm kiếm, App Popup — thử kéo Độ trong suốt, Kích thước đồng hồ và bật/tắt Liquid Glass.</p>
         </div>
 
-        <!-- SVG Linear Gradients for live M Linear Gradient vector icons -->
+        <!-- SVG icon gradients -->
         <svg width="0" height="0" style="position:absolute" aria-hidden="true">
           <defs>
-            <linearGradient id="lg-maps" gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="22" y2="22">
-              <stop offset="0%" stop-color="#34d399" />
-              <stop offset="50%" stop-color="#facc15" />
-              <stop offset="100%" stop-color="#38bdf8" />
-            </linearGradient>
-            <linearGradient id="lg-chrome" gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="22" y2="22">
-              <stop offset="0%" stop-color="#fb7185" />
-              <stop offset="50%" stop-color="#fbbf24" />
-              <stop offset="100%" stop-color="#34d399" />
-            </linearGradient>
-            <linearGradient id="lg-photos" gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="22" y2="22">
-              <stop offset="0%" stop-color="#fb7185" />
-              <stop offset="50%" stop-color="#facc15" />
-              <stop offset="100%" stop-color="#38bdf8" />
-            </linearGradient>
-            <linearGradient id="lg-momo" gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="22" y2="22">
-              <stop offset="0%" stop-color="#f472b6" />
-              <stop offset="100%" stop-color="#fb7185" />
-            </linearGradient>
-            <linearGradient id="lg-shopee" gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="22" y2="22">
-              <stop offset="0%" stop-color="#fb923c" />
-              <stop offset="100%" stop-color="#fbbf24" />
-            </linearGradient>
-            <linearGradient id="lg-tcb" gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="22" y2="22">
-              <stop offset="0%" stop-color="#fb7185" />
-              <stop offset="100%" stop-color="#f43f5e" />
-            </linearGradient>
-            <linearGradient id="lg-zalo" gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="22" y2="22">
-              <stop offset="0%" stop-color="#38bdf8" />
-              <stop offset="100%" stop-color="#22d3ee" />
-            </linearGradient>
+            <linearGradient id="lg-chrome" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fb7185"/><stop offset="50%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#34d399"/></linearGradient>
+            <linearGradient id="lg-zalo" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#22d3ee"/></linearGradient>
+            <linearGradient id="lg-momo" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f472b6"/><stop offset="100%" stop-color="#fb7185"/></linearGradient>
+            <linearGradient id="lg-shopee" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fb923c"/><stop offset="100%" stop-color="#fbbf24"/></linearGradient>
+            <linearGradient id="lg-maps" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#34d399"/><stop offset="50%" stop-color="#facc15"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient>
           </defs>
         </svg>
 
-        <div class="playground-shell" data-reveal>
-          <div class="phone-wrap">
-            <div class="phone-frame">
-              <div class="phone-screen" id="demo-screen" data-shape="RoundedSquare" data-pack="linear" style="--demo-accent:#34d399">
-                <div class="phone-notch"></div>
-                <div class="phone-status">
-                  <span id="demo-status-time">00:35</span>
-                  <span>5G · 96%</span>
+        <div class="playground-grid" data-reveal>
+          <div class="sim-column">
+            <div class="sim-mode-bar" role="tablist">
+              <button type="button" class="seg-btn active" data-sim-mode="home" data-vi="Trang chủ" data-en="Home">Trang chủ</button>
+              <button type="button" class="seg-btn" data-sim-mode="search" data-vi="Tìm kiếm" data-en="Search">Tìm kiếm</button>
+              <button type="button" class="seg-btn" data-sim-mode="popup" data-vi="Popup" data-en="Popup">Popup</button>
+            </div>
+
+            <div class="sim-phone">
+              <div class="sim-screen" id="sim-screen">
+                <div class="sim-status">
+                  <span id="sim-status-time">13:52</span>
+                  <span>5G · 100%</span>
                 </div>
 
-                <button type="button" class="demo-clock-btn" id="demo-clock-btn">
-                  <div class="demo-clock-time" id="demo-clock-time">00:35</div>
-                  <div class="demo-clock-meta">
-                    <span id="demo-date">Thứ 5, 31/12</span>
-                    <span>·</span>
-                    <span class="demo-weather-chip" id="demo-weather-btn">26°C</span>
-                  </div>
-                </button>
-
-                <div class="demo-notif-wrap" id="demo-notif-wrap">
-                  <div class="demo-notif" id="demo-notif">
-                    <div class="demo-notif-head">
-                      <span class="demo-notif-app" data-vi="Tin nhắn · Vừa xong" data-en="Messages · Just now">Tin nhắn · Vừa xong</span>
-                      <button type="button" class="demo-notif-dismiss" id="demo-notif-dismiss" aria-label="Xoá thông báo">✕</button>
-                    </div>
-                    <div class="demo-notif-text" data-vi="Bấm để xem chi tiết, hoặc vuốt ngang để xoá thông báo." data-en="Tap for full details, or swipe horizontally to dismiss.">
-                      Bấm để xem chi tiết, hoặc vuốt ngang để xoá thông báo.
-                    </div>
+                <div class="sim-widget">
+                  <div class="sim-clock" id="sim-clock" title="Bấm để mở Báo thức">13:52</div>
+                  <div class="sim-meta">
+                    <span data-vi="Th 6, thg 1 1" data-en="Fri, Jan 1">Th 6, thg 1 1</span>
+                    <span>· 29° ☀</span>
+                    <span>· ⚡ 100%</span>
                   </div>
                 </div>
 
-                <div class="demo-apps" id="demo-apps">
-                  <div class="demo-app-row" data-letter="B">
-                    <span class="demo-app-icon" style="--icon-bg:linear-gradient(135deg,#22c55e,#0284c7);--icon-grad:url(#lg-maps)">
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.2C7 16.2 5 13 5 9.6a7 7 0 0 1 14 0c0 3.4-2 6.6-7 11.6z"/><circle cx="12" cy="9.6" r="2.6"/></svg>
-                    </span>
-                    <span class="demo-app-name" data-vi="Bản đồ" data-en="Maps">Bản đồ</span>
+                <div class="sim-apps" id="sim-apps">
+                  <div class="sim-app-row" data-letter="C">
+                    <div class="sim-icon shape-squircle pack-gradient"><svg viewBox="0 0 24 24" fill="none" stroke="url(#lg-chrome)" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5h8.5M8.9 13.7 4.7 6.5M15.1 13.7l-4.2 7.2"/></svg></div>
+                    <span class="sim-label">Chrome</span>
                   </div>
-                  <div class="demo-app-row" data-letter="C">
-                    <span class="demo-app-icon" style="--icon-bg:linear-gradient(135deg,#ef4444,#f59e0b 52%,#22c55e);--icon-grad:url(#lg-chrome)">
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.6"/><line x1="12" y1="8.4" x2="20.25" y2="8.4"/><line x1="15.12" y1="13.8" x2="10.99" y2="20.94"/><line x1="8.88" y1="13.8" x2="4.76" y2="6.66"/></svg>
-                    </span>
-                    <span class="demo-app-name">Chrome</span>
+                  <div class="sim-app-row" data-letter="Z">
+                    <div class="sim-icon shape-squircle pack-gradient"><svg viewBox="0 0 24 24" fill="none" stroke="url(#lg-zalo)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 20l1.1-5.2A8.5 8.5 0 1 1 21 11.5z"/><path d="M9 9.5h6l-6 5h6"/></svg></div>
+                    <span class="sim-label">Zalo</span>
                   </div>
-                  <div class="demo-app-row" data-letter="G">
-                    <span class="demo-app-icon" style="--icon-bg:linear-gradient(135deg,#fb7185,#fbbf24 52%,#34d399);--icon-grad:url(#lg-photos)">
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="3.2" y1="12" x2="20.8" y2="12"/><line x1="12" y1="3.2" x2="12" y2="20.8"/><path d="M3.2 12a4.4 4.4 0 0 1 8.8 0"/><path d="M12 3.2a4.4 4.4 0 0 1 0 8.8"/><path d="M20.8 12a4.4 4.4 0 0 1-8.8 0"/><path d="M12 20.8a4.4 4.4 0 0 1 0-8.8"/></svg>
-                    </span>
-                    <span class="demo-app-name" data-vi="Google Photos" data-en="Google Photos">Google Photos</span>
+                  <div class="sim-notif" id="sim-notif" title="Nhấp đúp để ẩn/xoá">
+                    <strong>Lan · Zalo</strong>
+                    <span data-vi="Chiều nay đi cafe nhé? (Nhấp để xoá)" data-en="Coffee later today? (Click to dismiss)">Chiều nay đi cafe nhé? (Nhấp để xoá)</span>
                   </div>
-                  <div class="demo-app-row" data-letter="M">
-                    <span class="demo-app-icon" style="--icon-bg:linear-gradient(135deg,#ec4899,#be185d);--icon-grad:url(#lg-momo)">
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.2 9.8V4.1M3.2 5.7Q5.2 2.4 7.2 5.7V9.8M7.2 5.7Q9.2 2.4 11.2 5.7V9.8"/><circle cx="17.2" cy="6.7" r="3.05"/><path d="M3.2 20.4V14.7M3.2 16.3Q5.2 13.0 7.2 16.3V20.4M7.2 16.3Q9.2 13.0 11.2 16.3V20.4"/><circle cx="17.2" cy="17.3" r="3.05"/></svg>
-                    </span>
-                    <span class="demo-app-name">MoMo</span>
+                  <div class="sim-app-row" data-letter="M">
+                    <div class="sim-icon shape-squircle pack-gradient"><svg viewBox="0 0 24 24" fill="none" stroke="url(#lg-momo)" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M6.5 14v-4l2.5 3 2.5-3v4"/><circle cx="16.2" cy="12" r="2.2"/></svg></div>
+                    <span class="sim-label">MoMo</span>
                   </div>
-                  <div class="demo-app-row" data-letter="S">
-                    <span class="demo-app-icon" style="--icon-bg:linear-gradient(135deg,#f97316,#ea580c);--icon-grad:url(#lg-shopee)">
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 6.6h15.2l1 12.6a1.5 1.5 0 0 1-1.6 1.6H5a1.5 1.5 0 0 1-1.6-1.6z"/><path d="M8.6 6.6a3.4 3.4 0 0 1 6.8 0"/><path d="M14.5 10.8c-.2-1.6-5-1.6-5 .6 0 2.1 5.2 2.3 5.2 4.6 0 2.3-5.2 2.3-5.4.6"/></svg>
-                    </span>
-                    <span class="demo-app-name">Shopee</span>
+                  <div class="sim-app-row" data-letter="S">
+                    <div class="sim-icon shape-squircle pack-gradient"><svg viewBox="0 0 24 24" fill="none" stroke="url(#lg-shopee)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.3 12H6.3L5 8z"/><path d="M8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M14 12.2c-2-.9-3.6.3-2.6 1.5s2.8 1.1 2.6 2.5c-.2 1.3-2.1 1.7-3.8.9"/></svg></div>
+                    <span class="sim-label">Shopee</span>
                   </div>
-                  <div class="demo-app-row" data-letter="T">
-                    <span class="demo-app-icon" style="--icon-bg:linear-gradient(135deg,#ef4444,#b91c1c);--icon-grad:url(#lg-tcb)">
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8.4,6.2 14.2,12 8.4,17.8 2.6,12"/><polygon points="15.6,6.2 21.4,12 15.6,17.8 9.8,12"/></svg>
-                    </span>
-                    <span class="demo-app-name">Techcombank</span>
-                  </div>
-                  <div class="demo-app-row" data-letter="Z">
-                    <span class="demo-app-icon" style="--icon-bg:linear-gradient(135deg,#38bdf8,#0284c7);--icon-grad:url(#lg-zalo)">
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.9 16.6A8.8 8.8 0 1 1 8.4 19.5L3.8 20.6z"/><path d="M8.8 8.4h6.4L8.8 14.8h6.4"/></svg>
-                    </span>
-                    <span class="demo-app-name">Zalo</span>
+                  <div class="sim-app-row" data-letter="G">
+                    <div class="sim-icon shape-squircle pack-gradient"><svg viewBox="0 0 24 24" fill="none" stroke="url(#lg-maps)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-10.8a6.5 6.5 0 1 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10" r="2.4"/></svg></div>
+                    <span class="sim-label">Maps</span>
                   </div>
                 </div>
 
-                <div class="demo-bottom-bar">
-                  <span data-vi="Vuốt nửa dưới ↓ tìm kiếm" data-en="Swipe lower half ↓ search">Vuốt nửa dưới ↓ tìm kiếm</span>
-                  <span class="demo-search-btn" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7" /><line x1="20" y1="20" x2="16.2" y2="16.2" /></svg>
-                  </span>
+                <div class="sim-wave" id="sim-wave" aria-label="Wave Alphabet">
+                  <span>★</span><span>C</span><span>G</span><span>M</span><span>S</span><span>Z</span>
                 </div>
 
-                <div class="wave-strip" id="wave-strip" aria-label="Wave Alphabet"></div>
-                <div class="wave-bubble" id="wave-bubble" aria-hidden="true">A</div>
-                <div class="demo-toast" id="demo-toast" role="status" aria-live="polite"></div>
+                <!-- Live Search Glass Overlay -->
+                <div class="sim-overlay" id="sim-overlay-search">
+                  <div class="sim-glass-card liquid-on" id="sim-card-search">
+                    <div class="sim-pill-handle"></div>
+                    <div class="sim-search-box"><span>←</span><span>ch</span></div>
+                    <div class="sim-hit-row top"><span>Chrome</span><span class="sim-enter-badge">↵</span></div>
+                    <div class="sim-hit-row"><span data-vi="Chủ đề" data-en="Themes">Chủ đề</span><span></span></div>
+                    <div class="sim-hit-row"><span data-vi="Ghi chú mới · Keep" data-en="New note · Keep">Ghi chú mới · Keep</span><span></span></div>
+                  </div>
+                </div>
+
+                <!-- Live Popup Glass Overlay -->
+                <div class="sim-overlay center" id="sim-overlay-popup">
+                  <div class="sim-glass-card liquid-on" id="sim-card-popup">
+                    <div class="sim-pill-handle"></div>
+                    <div style="font-weight:800;font-size:1rem;margin-bottom:8px">Chrome</div>
+                    <div class="sim-hit-row"><span data-vi="↗ Thẻ ẩn danh mới" data-en="↗ New incognito tab">↗ Thẻ ẩn danh mới</span></div>
+                    <div class="sim-hit-row"><span data-vi="↗ Thẻ mới" data-en="↗ New tab">↗ Thẻ mới</span></div>
+                    <div class="sim-hit-row top"><span data-vi="Dùng icon gốc" data-en="Use original icon">Dùng icon gốc</span><span>●</span></div>
+                    <div class="sim-hit-row"><span data-vi="Đổi tên ứng dụng" data-en="Rename app">Đổi tên ứng dụng</span></div>
+                  </div>
+                </div>
+
+                <div class="sim-toast" id="sim-toast">Đã mở Báo thức</div>
               </div>
             </div>
-            <p class="phone-caption" data-vi="Bấm đồng hồ / 26°C · Vuốt thông báo · Rê dãy A–Z" data-en="Tap clock / 26°C · Swipe card · Scrub A–Z">Bấm đồng hồ / 26°C · Vuốt thông báo · Rê dãy A–Z</p>
           </div>
 
-          <div class="playground-controls">
-            <h3 data-vi="Cá nhân hoá tức thì" data-en="Instant Personalization">Cá nhân hoá tức thì</h3>
-            <p data-vi="Chuyển nhanh giữa bộ icon vector M Linear Gradient (màu từ icon gốc), Mặc định hệ thống và Đơn sắc đồng bộ — kèm 6 mặt nạ hình dạng và đồng bộ màu xuyên suốt." data-en="Switch between the built-in M Linear Gradient vector pack (original-icon colors), System Default, and Synced Mono — paired with 6 shape masks and unified accent color.">
-              Chuyển nhanh giữa bộ icon vector M Linear Gradient (màu từ icon gốc), Mặc định hệ thống và Đơn sắc đồng bộ — kèm 6 mặt nạ hình dạng và đồng bộ màu xuyên suốt.
-            </p>
-
-            <div class="control-group">
-              <div class="control-label" data-vi="Bộ biểu tượng" data-en="Icon Pack">Bộ biểu tượng</div>
-              <div class="pack-picker" id="pack-picker">
-                <button type="button" class="pack-btn active" data-pack="linear">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 2.8c.2 6.6 2.6 9 9.2 9.2-6.6.2-9 2.6-9.2 9.2-.2-6.6-2.6-9-9.2-9.2 6.6-.2 9-2.6 9.2-9.2z" stroke="url(#lg-photos)" fill="none" stroke-width="2" stroke-linejoin="round" />
-                  </svg>
-                  <span data-vi="M Linear Gradient" data-en="M Linear Gradient">M Linear Gradient</span>
-                </button>
-                <button type="button" class="pack-btn" data-pack="system">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <rect x="3" y="3" width="18" height="18" rx="5" fill="currentColor" opacity="0.22" stroke="currentColor" stroke-width="1.8" />
-                    <circle cx="12" cy="12" r="4" fill="currentColor" />
-                  </svg>
-                  <span data-vi="Mặc định hệ thống" data-en="System Default">Mặc định hệ thống</span>
-                </button>
-                <button type="button" class="pack-btn" data-pack="mono">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.9" />
-                    <circle cx="12" cy="12" r="3" fill="currentColor" />
-                  </svg>
-                  <span data-vi="Đơn sắc đồng bộ" data-en="Synced Mono">Đơn sắc đồng bộ</span>
-                </button>
+          <div class="controls-deck glass-card">
+            <div class="ctrl-group">
+              <div class="ctrl-row">
+                <span class="ctrl-label" data-vi="Hiệu ứng kính lỏng (Liquid Glass)" data-en="Liquid Glass Effect">Hiệu ứng kính lỏng (Liquid Glass)</span>
+                <button type="button" class="switch-toggle on" id="ctrl-liquid" aria-label="Toggle Liquid Glass"></button>
               </div>
             </div>
 
-            <div class="control-group">
-              <div class="control-label" data-vi="Hình dạng biểu tượng" data-en="Icon Shape">Hình dạng biểu tượng</div>
-              <div class="shape-picker" id="shape-picker">
-                <button type="button" class="shape-btn" data-shape="Circle">
-                  <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10" /></svg>
-                  <span data-vi="Tròn" data-en="Circle">Tròn</span>
-                </button>
-                <button type="button" class="shape-btn" data-shape="Square">
-                  <svg viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="2" width="20" height="20" rx="2" /></svg>
-                  <span data-vi="Vuông" data-en="Square">Vuông</span>
-                </button>
-                <button type="button" class="shape-btn active" data-shape="RoundedSquare">
-                  <svg viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="2" width="20" height="20" rx="6" /></svg>
-                  <span data-vi="Bo góc" data-en="Rounded">Bo góc</span>
-                </button>
-                <button type="button" class="shape-btn" data-shape="Squircle">
-                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C19.5 2 22 4.5 22 12C22 19.5 19.5 22 12 22C4.5 22 2 19.5 2 12C2 4.5 4.5 2 12 2Z" /></svg>
-                  <span>Squircle</span>
-                </button>
-                <button type="button" class="shape-btn" data-shape="Teardrop">
-                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C17.52 2 22 6.48 22 12V19C22 20.66 20.66 22 19 22H12C6.48 22 2 17.52 2 12C2 6.48 6.48 2 12 2Z" /></svg>
-                  <span data-vi="Giọt nước" data-en="Teardrop">Giọt nước</span>
-                </button>
-                <button type="button" class="shape-btn" data-shape="Hexagon">
-                  <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 1.5 21.5 6.8 21.5 17.2 12 22.5 2.5 17.2 2.5 6.8" /></svg>
-                  <span data-vi="Lục giác" data-en="Hexagon">Lục giác</span>
-                </button>
+            <div class="ctrl-group">
+              <div class="ctrl-row">
+                <span class="ctrl-label" data-vi="Độ trong suốt hộp thoại" data-en="Dialog Transparency">Độ trong suốt hộp thoại</span>
+                <span class="ctrl-val" id="ctrl-trans-val">18%</span>
+              </div>
+              <input class="glass-range" type="range" id="ctrl-trans" min="0" max="75" value="18" />
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-row">
+                <span class="ctrl-label" data-vi="Kích thước đồng hồ" data-en="Clock Size">Kích thước đồng hồ</span>
+                <span class="ctrl-val" id="ctrl-clock-val">100%</span>
+              </div>
+              <input class="glass-range" type="range" id="ctrl-clock" min="60" max="150" value="100" />
+            </div>
+
+            <div class="ctrl-group">
+              <span class="ctrl-label" data-vi="Bộ biểu tượng" data-en="Icon Pack">Bộ biểu tượng</span>
+              <div class="chip-row">
+                <button type="button" class="ctrl-chip active" data-pack="gradient">M Linear Gradient v9</button>
+                <button type="button" class="ctrl-chip" data-pack="system" data-vi="Hệ thống" data-en="System">Hệ thống</button>
               </div>
             </div>
 
-            <div class="control-group">
-              <div class="control-label" data-vi="Màu chủ đạo đồng bộ" data-en="Unified Accent Color">Màu chủ đạo đồng bộ</div>
-              <div class="color-picker" id="color-picker">
-                <button type="button" class="color-swatch active" data-color="#34d399" data-rgb="52, 211, 153">
-                  <span class="color-dot" style="background:#34d399"></span><span>Emerald</span>
-                </button>
-                <button type="button" class="color-swatch" data-color="#818cf8" data-rgb="129, 140, 248">
-                  <span class="color-dot" style="background:#818cf8"></span><span>Indigo</span>
-                </button>
-                <button type="button" class="color-swatch" data-color="#fbbf24" data-rgb="251, 191, 36">
-                  <span class="color-dot" style="background:#fbbf24"></span><span>Amber</span>
-                </button>
-                <button type="button" class="color-swatch" data-color="#fb7185" data-rgb="251, 113, 133">
-                  <span class="color-dot" style="background:#fb7185"></span><span>Rose</span>
-                </button>
-                <button type="button" class="color-swatch" data-color="#22d3ee" data-rgb="34, 211, 238">
-                  <span class="color-dot" style="background:#22d3ee"></span><span>Cyan</span>
-                </button>
+            <div class="ctrl-group">
+              <span class="ctrl-label" data-vi="Hình dạng icon" data-en="Icon Shape">Hình dạng icon</span>
+              <div class="chip-row">
+                <button type="button" class="ctrl-chip active" data-shape="squircle">Squircle</button>
+                <button type="button" class="ctrl-chip" data-shape="circle" data-vi="Tròn" data-en="Circle">Tròn</button>
+                <button type="button" class="ctrl-chip" data-shape="square" data-vi="Vuông" data-en="Square">Vuông</button>
+                <button type="button" class="ctrl-chip" data-shape="teardrop" data-vi="Giọt nước" data-en="Teardrop">Giọt nước</button>
               </div>
             </div>
 
-            <div class="tip-strip">
-              <div class="tip-item">
-                <strong data-vi="Bấm đồng hồ" data-en="Tap Clock">Bấm đồng hồ</strong>
-                <span data-vi="Mở thẳng Báo thức" data-en="Opens Alarms">Mở thẳng Báo thức</span>
+            <div class="ctrl-group">
+              <span class="ctrl-label" data-vi="Màu đồng hồ &amp; nhấn" data-en="Clock &amp; Accent Color">Màu đồng hồ &amp; nhấn</span>
+              <div class="swatch-row">
+                <button type="button" class="swatch active" data-accent="#f8fafc" style="background:#f8fafc" aria-label="White"></button>
+                <button type="button" class="swatch" data-accent="#38bdf8" style="background:#38bdf8" aria-label="Sky"></button>
+                <button type="button" class="swatch" data-accent="#34d399" style="background:#34d399" aria-label="Emerald"></button>
+                <button type="button" class="swatch" data-accent="#fbbf24" style="background:#fbbf24" aria-label="Amber"></button>
+                <button type="button" class="swatch" data-accent="#f472b6" style="background:#f472b6" aria-label="Pink"></button>
               </div>
-              <div class="tip-item">
-                <strong data-vi="Vuốt thông báo" data-en="Swipe Card">Vuốt thông báo</strong>
-                <span data-vi="Trái/phải để xoá" data-en="Left/right dismiss">Trái/phải để xoá</span>
-              </div>
-              <div class="tip-item">
-                <strong data-vi="Rê cạnh phải" data-en="Edge Scrub">Rê cạnh phải</strong>
-                <span data-vi="Nhảy nhanh A–Z" data-en="Fast A–Z jump">Nhảy nhanh A–Z</span>
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-row">
+                <span class="ctrl-label" style="font-weight:500;color:var(--text-muted);font-size:0.8rem" data-vi="Mẹo: bấm đồng hồ mở Báo thức, rê cột A–Z bên phải hoặc bấm thông báo để xoá." data-en="Tip: tap the clock for Alarms, scrub the A–Z edge bar, or click the alert to dismiss.">Mẹo: bấm đồng hồ mở Báo thức, rê cột A–Z bên phải hoặc bấm thông báo để xoá.</span>
+                <button type="button" class="ctrl-chip" id="ctrl-restore-notif" data-vi="Hiện lại thông báo" data-en="Restore alert">Hiện lại thông báo</button>
               </div>
             </div>
           </div>
@@ -449,239 +407,122 @@
       </div>
     </section>
 
-    <!-- Live Benchmarks -->
+    <!-- Real-Hardware RAM Benchmarks -->
     <section class="section" id="benchmarks">
       <div class="container">
         <div class="section-head" data-reveal>
-          <div class="section-eyebrow" data-vi="Đo đạc thực tế trên 2 máy" data-en="Real Hardware Benchmarks">Đo đạc thực tế trên 2 máy</div>
-          <h2 data-vi="Tiết kiệm tới 80% RAM so với launcher mặc định" data-en="Up to 80% less RAM than stock OEM launchers">Tiết kiệm tới 80% RAM so với launcher mặc định</h2>
-          <p data-vi="Số liệu thu thập trực tiếp bằng adb dumpsys meminfo (TOTAL PSS) và dumpsys gfxinfo trên vivo X200 Pro mini (Android 17) và TECNO CL6 (Android 16)." data-en="Collected directly via adb dumpsys meminfo (TOTAL PSS) and dumpsys gfxinfo on vivo X200 Pro mini (Android 17) and TECNO CL6 (Android 16).">
-            Số liệu thu thập trực tiếp bằng <code>adb dumpsys meminfo</code> (TOTAL PSS) và <code>dumpsys gfxinfo</code> trên vivo X200 Pro mini (Android 17) và TECNO CL6 (Android 16).
-          </p>
+          <div class="section-eyebrow" data-vi="Đo đạc thực tế" data-en="Hardware Benchmarks">Đo đạc thực tế</div>
+          <h2 data-vi="Nhẹ RAM tới 80% trên thiết bị thật" data-en="Up to 80% less RAM on real devices">Nhẹ RAM tới 80% trên thiết bị thật</h2>
+          <p data-vi="Đo bằng dumpsys meminfo (PSS) trực tiếp trên Vivo X200 Pro mini (OriginOS) và TECNO CL6 (HiOS)." data-en="Measured via dumpsys meminfo (PSS) directly on Vivo X200 Pro mini (OriginOS) and TECNO CL6 (HiOS).">Đo bằng dumpsys meminfo (PSS) trực tiếp trên Vivo X200 Pro mini (OriginOS) và TECNO CL6 (HiOS).</p>
         </div>
 
-        <!-- SVG Ring Gauges -->
-        <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-          <defs>
-            <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#34d399" />
-              <stop offset="100%" stop-color="#818cf8" />
-            </linearGradient>
-          </defs>
-        </svg>
-
-        <div class="gauges-grid" data-reveal>
-          <div class="gauge-card">
-            <div class="gauge-ring">
-              <svg viewBox="0 0 100 100"><circle class="gauge-bg" cx="50" cy="50" r="42" /><circle class="gauge-fg" cx="50" cy="50" r="42" data-pct="80" /></svg>
-              <div class="gauge-num">−80%</div>
-            </div>
-            <div class="gauge-title" data-vi="RAM ngầm Vivo" data-en="Vivo Idle RAM">RAM ngầm Vivo</div>
-            <div class="gauge-sub">97.7 MB vs 487.5 MB</div>
-          </div>
-
-          <div class="gauge-card">
-            <div class="gauge-ring">
-              <svg viewBox="0 0 100 100"><circle class="gauge-bg" cx="50" cy="50" r="42" /><circle class="gauge-fg" cx="50" cy="50" r="42" data-pct="60.8" /></svg>
-              <div class="gauge-num">−60.8%</div>
-            </div>
-            <div class="gauge-title" data-vi="RAM thực tế TECNO" data-en="TECNO Active RAM">RAM thực tế TECNO</div>
-            <div class="gauge-sub">79.5 MB vs 203.0 MB</div>
-          </div>
-
-          <div class="gauge-card">
-            <div class="gauge-ring">
-              <svg viewBox="0 0 100 100"><circle class="gauge-bg" cx="50" cy="50" r="42" /><circle class="gauge-fg" cx="50" cy="50" r="42" data-pct="99.78" /></svg>
-              <div class="gauge-num">99.78%</div>
-            </div>
-            <div class="gauge-title" data-vi="Khung hình mượt" data-en="Smooth Frames">Khung hình mượt</div>
-            <div class="gauge-sub" data-vi="Chỉ 0.22% rớt frame" data-en="Only 0.22% jank">Chỉ 0.22% rớt frame</div>
-          </div>
-
-          <div class="gauge-card">
-            <div class="gauge-ring">
-              <svg viewBox="0 0 100 100"><circle class="gauge-bg" cx="50" cy="50" r="42" /><circle class="gauge-fg" cx="50" cy="50" r="42" data-pct="48" /></svg>
-              <div class="gauge-num">4 ms</div>
-            </div>
-            <div class="gauge-title" data-vi="Thời gian GPU" data-en="GPU Frame Time">Thời gian GPU</div>
-            <div class="gauge-sub" data-vi="Dưới ngưỡng 8.3 ms (120 Hz)" data-en="Under 8.3 ms (120 Hz)">Dưới ngưỡng 8.3 ms (120 Hz)</div>
+        <div class="bench-toggle-wrap" data-reveal>
+          <div class="sim-mode-bar">
+            <button type="button" class="seg-btn active" data-bench="background" data-vi="Chạy nền (Idle)" data-en="Idle (Background)">Chạy nền (Idle)</button>
+            <button type="button" class="seg-btn" data-bench="active" data-vi="Đang sử dụng (Active)" data-en="Active Use">Đang sử dụng (Active)</button>
           </div>
         </div>
 
-        <!-- Tabbed RAM Comparison -->
-        <div class="tab-bar" role="tablist" aria-label="Chế độ đo RAM">
-          <button type="button" class="tab-btn active" role="tab" data-bench-mode="background" data-vi="Chạy ngầm (Background)" data-en="Background (Idle)">Chạy ngầm (Background)</button>
-          <button type="button" class="tab-btn" role="tab" data-bench-mode="active" data-vi="Chạy thực tế (Active)" data-en="Foreground (Active)">Chạy thực tế (Active)</button>
-        </div>
-
-        <div class="bench-grid" id="bench-cards">
-          <div class="bench-card">
+        <div class="bench-grid" data-reveal>
+          <article class="bench-card glass-card">
             <div class="bench-head">
               <div>
-                <h3>vivo X200 Pro mini</h3>
-                <div class="bench-sub">Android 17 · 1216×2640 · OriginOS (com.bbk.launcher2)</div>
+                <h3>Vivo X200 Pro mini</h3>
+                <p>OriginOS · Android 17</p>
               </div>
-              <span class="saving-pill" id="vivo-pill">Nhẹ hơn 4.99x</span>
+              <span class="win-pill" id="vivo-pill">Nhẹ hơn 4.99×</span>
             </div>
-            <div class="bar-row">
-              <div class="bar-label-line">
-                <span data-vi="OriginOS mặc định" data-en="Stock OriginOS">OriginOS mặc định</span>
-                <span id="vivo-stock-val">487.5 MB</span>
-              </div>
+            <div class="bar-group">
+              <div class="bar-meta"><span data-vi="Launcher mặc định" data-en="Stock Launcher">Launcher mặc định</span><span id="vivo-stock-val">487.5 MB</span></div>
               <div class="bar-track"><div class="bar-fill stock" id="vivo-stock-bar" style="width:92%"></div></div>
             </div>
-            <div class="bar-row">
-              <div class="bar-label-line">
-                <span><strong>M Launcher</strong></span>
-                <span class="bench-highlight" id="vivo-ml-val">97.7 MB (−80.0%)</span>
-              </div>
-              <div class="bar-track"><div class="bar-fill mlauncher" id="vivo-ml-bar" style="width:18.5%"></div></div>
+            <div class="bar-group">
+              <div class="bar-meta"><span>M Launcher (Rust)</span><span id="vivo-ml-val">97.7 MB (−80.0%)</span></div>
+              <div class="bar-track"><div class="bar-fill ml" id="vivo-ml-bar" style="width:18.5%"></div></div>
             </div>
-          </div>
+          </article>
 
-          <div class="bench-card">
+          <article class="bench-card glass-card">
             <div class="bench-head">
               <div>
                 <h3>TECNO CL6</h3>
-                <div class="bench-sub">Android 16 · 1080×2436 · HiOS (com.transsion.launcher3)</div>
+                <p>HiOS · Android 16</p>
               </div>
-              <span class="saving-pill" id="tecno-pill">Nhẹ hơn 2.17x</span>
+              <span class="win-pill" id="tecno-pill">Nhẹ hơn 2.17×</span>
             </div>
-            <div class="bar-row">
-              <div class="bar-label-line">
-                <span data-vi="HiOS mặc định" data-en="Stock HiOS">HiOS mặc định</span>
-                <span id="tecno-stock-val">160.7 MB</span>
-              </div>
+            <div class="bar-group">
+              <div class="bar-meta"><span data-vi="Launcher mặc định" data-en="Stock Launcher">Launcher mặc định</span><span id="tecno-stock-val">160.7 MB</span></div>
               <div class="bar-track"><div class="bar-fill stock" id="tecno-stock-bar" style="width:30.4%"></div></div>
             </div>
-            <div class="bar-row">
-              <div class="bar-label-line">
-                <span><strong>M Launcher</strong></span>
-                <span class="bench-highlight" id="tecno-ml-val">74.0 MB (−53.9%)</span>
-              </div>
-              <div class="bar-track"><div class="bar-fill mlauncher" id="tecno-ml-bar" style="width:14%"></div></div>
+            <div class="bar-group">
+              <div class="bar-meta"><span>M Launcher (Rust)</span><span id="tecno-ml-val">74.0 MB (−53.9%)</span></div>
+              <div class="bar-track"><div class="bar-fill ml" id="tecno-ml-bar" style="width:14%"></div></div>
             </div>
-          </div>
-        </div>
-
-        <div class="bench-table-wrap" data-reveal>
-          <table class="bench-table">
-            <thead>
-              <tr>
-                <th data-vi="Chỉ số hiệu năng" data-en="Metric">Chỉ số hiệu năng</th>
-                <th>vivo X200 Pro mini (Android 17)</th>
-                <th>TECNO CL6 (Android 16)</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td data-vi="Khởi động lạnh (Cold Start)" data-en="Cold Start Time">Khởi động lạnh (Cold Start)</td>
-                <td><strong>181 ms</strong></td>
-                <td><strong>286 ms</strong></td>
-              </tr>
-              <tr>
-                <td data-vi="Mở lại màn hình chính (onResume)" data-en="Unlock Resume Latency (onResume)">Mở lại màn hình chính (onResume)</td>
-                <td class="bench-highlight">0–1 ms <span class="muted-note" data-vi="(0 IPC chặn UI)" data-en="(zero blocking IPC)">(0 IPC chặn UI)</span></td>
-                <td class="bench-highlight">0 ms <span class="muted-note" data-vi="(0 IPC chặn UI)" data-en="(zero blocking IPC)">(0 IPC chặn UI)</span></td>
-              </tr>
-              <tr>
-                <td data-vi="Vuốt chủ động Wave Alphabet" data-en="Active Wave Scroll Jank">Vuốt chủ động Wave Alphabet</td>
-                <td class="bench-highlight">0.22% (1 / 454 frames)</td>
-                <td class="bench-highlight">0.22% (2 / 916 frames)</td>
-              </tr>
-              <tr>
-                <td data-vi="GPU Frame Time (p50–p99)" data-en="GPU Frame Time (p50–p99)">GPU Frame Time (p50–p99)</td>
-                <td><strong>4 ms</strong> (p99: 5 ms)</td>
-                <td><strong>4 ms</strong> (p99: 4 ms)</td>
-              </tr>
-              <tr>
-                <td data-vi="RAM chờ tĩnh sau mở app" data-en="Settled Idle PSS">RAM chờ tĩnh sau mở app</td>
-                <td>76.3 MB</td>
-                <td>74.0 MB</td>
-              </tr>
-              <tr>
-                <td data-vi="Swap PSS chạy ngầm (vs mặc định)" data-en="Background Swap PSS (vs Stock)">Swap PSS chạy ngầm (vs mặc định)</td>
-                <td>0.26 MB vs 198.2 MB</td>
-                <td>22.4 MB vs 21.3 MB</td>
-              </tr>
-            </tbody>
-          </table>
+          </article>
         </div>
       </div>
     </section>
 
-    <!-- Installation Guide -->
+    <!-- Install & SHA-256 Verification -->
     <section class="section" id="install">
       <div class="container">
         <div class="section-head" data-reveal>
-          <div class="section-eyebrow" data-vi="Hướng dẫn nhanh" data-en="Quick Setup">Hướng dẫn nhanh</div>
-          <h2 data-vi="Cài đặt chỉ trong 60 giây" data-en="Up and running in 60 seconds">Cài đặt chỉ trong 60 giây</h2>
-          <p data-vi="Chọn dòng máy của bạn để xem thiết lập tối ưu tần số quét và thông báo xem nhanh." data-en="Pick your device type for optimal refresh rate and frosted notification setup.">
-            Chọn dòng máy của bạn để xem thiết lập tối ưu tần số quét và thông báo xem nhanh.
-          </p>
+          <div class="section-eyebrow" data-vi="Cài đặt trong 30 giây" data-en="Quick Setup">Cài đặt trong 30 giây</div>
+          <h2 data-vi="Tải chính thức từ GitHub Releases" data-en="Official download via GitHub Releases">Tải chính thức từ GitHub Releases</h2>
+          <p data-vi="APK ký số v2/v3, kèm mã kiểm tra toàn vẹn SHA-256 minh bạch." data-en="v2/v3 signed APK with transparent SHA-256 checksum verification.">APK ký số v2/v3, kèm mã kiểm tra toàn vẹn SHA-256 minh bạch.</p>
         </div>
 
-        <div class="install-card" data-reveal>
-          <div class="tab-bar" role="tablist" aria-label="Thiết bị Android">
-            <button type="button" class="tab-btn active" data-install-tab="android" data-vi="Android chuẩn" data-en="Stock Android">Android chuẩn</button>
-            <button type="button" class="tab-btn" data-install-tab="vivo">vivo OriginOS</button>
-            <button type="button" class="tab-btn" data-install-tab="tecno">TECNO HiOS</button>
+        <div class="install-card glass-card" data-reveal>
+          <div class="install-tabs">
+            <button type="button" class="ctrl-chip active" data-install="android" data-vi="Android chuẩn" data-en="Standard Android">Android chuẩn</button>
+            <button type="button" class="ctrl-chip" data-install="vivo">Vivo / OriginOS</button>
+            <button type="button" class="ctrl-chip" data-install="tecno">TECNO / HiOS</button>
           </div>
 
-          <div class="install-steps" id="install-steps"></div>
+          <div class="steps-grid" id="install-steps"></div>
+
+          <div class="download-bar">
+            <div class="sha-line">
+              <strong>SHA-256:</strong>
+              <code id="sha-value">e7a22bd69a32a0be13db9835f991ada85aaef1730a5aa18c618dab6bf998afec</code>
+              <button type="button" class="ctrl-chip" id="copy-sha" data-vi="Sao chép" data-en="Copy">Sao chép</button>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <a class="btn btn-secondary btn-sm" href="https://github.com/mkhcreator19/M-Launcher/releases/tag/v1.0.0" target="_blank" rel="noopener noreferrer" data-vi="Xem Release Notes" data-en="Release Notes">Xem Release Notes</a>
+              <a class="btn btn-primary btn-sm" href="https://github.com/mkhcreator19/M-Launcher/releases/download/v1.0.0/M-Launcher-v1.0.0.apk" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span data-vi="Tải APK (725 KB)" data-en="Download APK (725 KB)">Tải APK (725 KB)</span>
+              </a>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Changelog + FAQ -->
+    <!-- FAQ -->
     <section class="section" id="faq">
-      <div class="container split-info-grid">
-        <div data-reveal>
-          <div class="section-head" style="margin-bottom:24px">
-            <div class="section-eyebrow" data-vi="Khám phá M Launcher · v1.0.0" data-en="Discover M Launcher · v1.0.0">Khám phá M Launcher · v1.0.0</div>
-            <h2 data-vi="Trải nghiệm trọn vẹn từ phiên bản đầu tiên" data-en="Crafted complete from day one">Trải nghiệm trọn vẹn từ phiên bản đầu tiên</h2>
-          </div>
-          <div class="timeline" id="changelog-list"></div>
-        </div>
-
-        <div data-reveal>
-          <div class="section-head" style="margin-bottom:24px">
-            <div class="section-eyebrow" data-vi="Hỏi đáp nhanh" data-en="FAQ">Hỏi đáp nhanh</div>
-            <h2 data-vi="Câu hỏi thường gặp" data-en="Frequently Asked Questions">Câu hỏi thường gặp</h2>
-          </div>
-          <div class="faq-list" id="faq-list"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Privacy Summary Banner -->
-    <section class="section" style="padding-top:24px">
       <div class="container">
-        <div class="privacy-banner" data-reveal>
-          <div class="banner-thumb">
-            <img src="assets/feature-privacy-shield.jpg" alt="M Launcher privacy shield" loading="lazy" />
-          </div>
-          <div>
-            <div class="section-eyebrow" data-vi="Quyền riêng tư minh bạch" data-en="Transparent Privacy">Quyền riêng tư minh bạch</div>
-            <h2 data-vi="Dữ liệu của bạn nằm gọn trên điện thoại" data-en="Your data stays strictly on your device">Dữ liệu của bạn nằm gọn trên điện thoại</h2>
-            <p data-vi="Mọi quyền truy cập Android đều được giải thích rõ ràng trong Chính sách bảo mật. Không tài khoản, không quảng cáo, không máy chủ theo dõi." data-en="Every Android permission is documented in our Privacy Policy. No accounts, no ads, no tracking servers.">
-              Mọi quyền truy cập Android đều được giải thích rõ ràng trong Chính sách bảo mật. Không tài khoản, không quảng cáo, không máy chủ theo dõi.
-            </p>
-          </div>
-          <div class="privacy-actions">
-            <a class="btn btn-secondary" href="privacy.html" data-vi="Chính sách bảo mật" data-en="Privacy Policy">Chính sách bảo mật</a>
-            <a class="btn btn-secondary" href="terms.html" data-vi="Điều khoản dịch vụ" data-en="Terms of Service">Điều khoản dịch vụ</a>
-          </div>
+        <div class="section-head" data-reveal>
+          <div class="section-eyebrow">FAQ</div>
+          <h2 data-vi="Câu hỏi thường gặp" data-en="Frequently asked questions">Câu hỏi thường gặp</h2>
         </div>
+        <div class="faq-list" id="faq-list" data-reveal></div>
       </div>
     </section>
   </main>
 
+  <!-- Full-size Screenshot Lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Xem ảnh phóng to">
+    <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Đóng">✕</button>
+    <img id="lightbox-img" src="" alt="M Launcher screenshot preview" />
+  </div>
+
   <footer class="site-footer">
     <div class="container footer-inner">
-      <div>© 2026 M Launcher (<code>com.m.launcher</code>) · v1.0.0 (Build 1)</div>
+      <div>© 2027 M Launcher (<code>com.m.launcher</code>) · v1.0.0 (Build 1)</div>
       <div class="footer-links">
-        <a href="index.html" data-vi="Trang chủ" data-en="Home">Trang chủ</a>
+        <a href="https://github.com/mkhcreator19/M-Launcher" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/mkhcreator19/M-Launcher/releases/tag/v1.0.0" target="_blank" rel="noopener noreferrer" data-vi="Tải APK" data-en="Releases">Tải APK</a>
         <a href="privacy.html" data-vi="Chính sách bảo mật" data-en="Privacy Policy">Chính sách bảo mật</a>
         <a href="terms.html" data-vi="Điều khoản dịch vụ" data-en="Terms of Service">Điều khoản dịch vụ</a>
       </div>
