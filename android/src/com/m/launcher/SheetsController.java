@@ -1101,11 +1101,24 @@ public final class SheetsController {
         Dialog dlg = buildSheetDialog(card, false);
         card.addView(headerTitle(tr("Your Agenda", "Lịch trình của bạn"), p));
 
+        boolean hidePreview = !readConfig().optBoolean("show_calendar_preview", true);
+        LinearLayout hidePreviewRow = toggleRow(
+                tr("Hide preview on Home", "Ẩn xem trước trên màn hình chính"),
+                tr("Hide upcoming event line under the date", "Tắt dòng sự kiện sắp tới dưới ngày tháng"),
+                hidePreview, p, checked -> {
+                    try {
+                        JSONObject c = readConfig();
+                        c.put("show_calendar_preview", !checked);
+                        commitConfig(c, false);
+                    } catch (Throwable ignored) {}
+                });
+
         boolean granted = activity.checkSelfPermission(Manifest.permission.READ_CALENDAR)
                 == PackageManager.PERMISSION_GRANTED;
         if (!granted) {
             card.addView(actionRow(tr("Calendar access not granted", "Chưa cấp quyền Lịch"),
                     tr("Grant permission to show upcoming events on Home", "Cấp quyền để hiển thị sự kiện sắp tới trên màn hình chính"), p, null));
+            card.addView(hidePreviewRow);
             LinearLayout permBtns = new LinearLayout(activity);
             permBtns.setOrientation(LinearLayout.HORIZONTAL);
             permBtns.setPadding(0, dp(8), 0, 0);
@@ -1113,10 +1126,11 @@ public final class SheetsController {
                 dlg.dismiss();
                 host.requestRuntimePermission(Manifest.permission.READ_CALENDAR, 101);
             }));
-            TextView openCalBtn = pillButton(tr("Open Calendar App", "Mở ứng dụng Lịch"), p.elevated, p.text, v -> {
-                dlg.dismiss();
-                bridge.openCalendarApp();
-            });
+            TextView openCalBtn = pillButton(tr("Open Calendar App", "Mở ứng dụng Lịch"),
+                    SheetUiKit.elevatedSurfaceColor(p.elevated), p.text, v -> {
+                        dlg.dismiss();
+                        bridge.openCalendarApp();
+                    });
             LinearLayout.LayoutParams ocp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             ocp.leftMargin = dp(10);
@@ -1144,17 +1158,27 @@ public final class SheetsController {
         }
         card.addView(scroll);
 
+        View sep = new View(activity);
+        sep.setBackgroundColor(p.divider);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(0.75f)));
+        slp.topMargin = dp(6);
+        slp.bottomMargin = dp(4);
+        card.addView(sep, slp);
+        card.addView(hidePreviewRow);
+
         LinearLayout footer = new LinearLayout(activity);
         footer.setOrientation(LinearLayout.HORIZONTAL);
-        footer.setPadding(0, dp(10), 0, 0);
+        footer.setPadding(0, dp(8), 0, 0);
         footer.addView(pillButton(tr("+ New Event", "+ Thêm sự kiện"), p.accent, p.accentOn, v -> {
             dlg.dismiss();
             bridge.openCreateCalendarEvent();
         }));
-        TextView openCalBtn = pillButton(tr("Open Calendar App", "Mở ứng dụng Lịch"), p.elevated, p.text, v -> {
-            dlg.dismiss();
-            bridge.openCalendarApp();
-        });
+        TextView openCalBtn = pillButton(tr("Open Calendar App", "Mở ứng dụng Lịch"),
+                SheetUiKit.elevatedSurfaceColor(p.elevated), p.text, v -> {
+                    dlg.dismiss();
+                    bridge.openCalendarApp();
+                });
         LinearLayout.LayoutParams ocp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ocp.leftMargin = dp(10);
