@@ -1265,4 +1265,24 @@ mod tests {
         }
         assert!(found_translucent_card, "expected inline notification card fill alpha near 0x66 (40% opaque)");
     }
+
+    #[test]
+    fn test_liquid_glass_default_and_roundtrip() {
+        use crate::model::ThemeConfig;
+
+        let legacy: ThemeConfig = serde_json::from_str(r#"{"dark_mode":true}"#).expect("legacy theme parses");
+        assert!(legacy.liquid_glass, "liquid_glass must default to true");
+
+        let mut engine = LauncherEngine::new();
+        assert!(engine.config.theme.liquid_glass);
+        engine.load_config_json(r#"{"theme":{"liquid_glass":false}}"#).expect("disable liquid_glass");
+        assert!(!engine.config.theme.liquid_glass);
+        let exported = engine.export_config_json().expect("export config");
+        assert!(exported.contains("\"liquid_glass\"") && exported.contains("false"));
+
+        let backup = engine.create_backup(1_700_000_000_000).expect("backup");
+        let mut engine2 = LauncherEngine::new();
+        engine2.restore_backup(&backup).expect("restore");
+        assert!(!engine2.config.theme.liquid_glass);
+    }
 }

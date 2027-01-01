@@ -175,6 +175,17 @@ final class SheetUiKit {
         }
     }
 
+    static boolean isLiquidGlassEnabled() {
+        try {
+            JSONObject cfg = new JSONObject(NativeEngine.nativeGetConfigJson());
+            JSONObject theme = cfg.optJSONObject("theme");
+            if (theme != null && theme.has("liquid_glass")) {
+                return theme.optBoolean("liquid_glass", true);
+            }
+        } catch (Throwable ignored) {}
+        return true;
+    }
+
     static float getDialogTransparency() {
         try {
             JSONObject cfg = new JSONObject(NativeEngine.nativeGetConfigJson());
@@ -265,10 +276,18 @@ final class SheetUiKit {
         }
         if (isGlassBlurSupported(activity)) {
             float t = getDialogTransparency();
+            boolean liquid = isLiquidGlassEnabled();
             w.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
-            lp.setBlurBehindRadius(dp(activity, isFloatingCard ? 24 : 28));
-            lp.dimAmount = isFloatingCard ? (0.16f + (1f - t) * 0.14f) : (0.18f + (1f - t) * 0.16f);
+            lp.setBlurBehindRadius(dp(activity, liquid ? (isFloatingCard ? 32 : 36) : (isFloatingCard ? 22 : 26)));
+            lp.dimAmount = liquid
+                    ? (isFloatingCard ? (0.10f + (1f - t) * 0.10f) : (0.12f + (1f - t) * 0.12f))
+                    : (isFloatingCard ? (0.16f + (1f - t) * 0.14f) : (0.18f + (1f - t) * 0.16f));
             w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            if (!isFloatingCard && liquid && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                try {
+                    w.setBackgroundBlurRadius(dp(activity, 28));
+                } catch (Throwable ignored) {}
+            }
         }
         w.setAttributes(lp);
 
@@ -300,12 +319,33 @@ final class SheetUiKit {
         });
     }
 
-    static GradientDrawable makeFloatingCardBg(Activity activity, Pal p) {
+    static android.graphics.drawable.Drawable makeFloatingCardBg(Activity activity, Pal p) {
+        if (isLiquidGlassEnabled()) {
+            return LiquidGlassDrawable.forFloatingCard(activity, p);
+        }
         GradientDrawable cardBg = new GradientDrawable();
         cardBg.setColor(sheetSurfaceColor(activity, p.surface, true));
         cardBg.setCornerRadius(dp(activity, 22));
         cardBg.setStroke(dp(activity, 1), glassStrokeColor(activity, p));
         return cardBg;
+    }
+
+    static android.graphics.drawable.Drawable makeSheetBg(Activity activity, Pal p) {
+        if (isLiquidGlassEnabled()) {
+            return LiquidGlassDrawable.forFullSheet(activity, p);
+        }
+        return new ColorDrawable(sheetSurfaceColor(activity, p.surface, false));
+    }
+
+    static android.graphics.drawable.Drawable makeInnerCardBg(Activity activity, Pal p, float cornerDp) {
+        if (isLiquidGlassEnabled()) {
+            return LiquidGlassDrawable.forRecessedPill(activity, p, cornerDp);
+        }
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(elevatedSurfaceColor(p.elevated));
+        bg.setCornerRadius(dp(activity, cornerDp));
+        bg.setStroke(dp(activity, 1), p.divider);
+        return bg;
     }
 
     static FrameLayout createBackdrop(Activity activity, int topExtraDp, int botExtraDp, int sideDp) {
@@ -414,17 +454,18 @@ final class SheetUiKit {
 
         void playEnterAnimation() {
             if (animatedRoot == null || isDismissing) return;
+            boolean liquid = isLiquidGlassEnabled();
             animatedRoot.animate().cancel();
             animatedRoot.setAlpha(0f);
-            animatedRoot.setTranslationY(34f * density);
-            animatedRoot.setScaleX(0.975f);
-            animatedRoot.setScaleY(0.975f);
+            animatedRoot.setTranslationY((liquid ? 28f : 34f) * density);
+            animatedRoot.setScaleX(liquid ? 0.955f : 0.975f);
+            animatedRoot.setScaleY(liquid ? 0.955f : 0.975f);
             animatedRoot.animate()
                     .alpha(1f)
                     .translationY(0f)
                     .scaleX(1f)
                     .scaleY(1f)
-                    .setDuration(235)
+                    .setDuration(liquid ? 250 : 235)
                     .setInterpolator(ENTER_INTERP)
                     .withLayer()
                     .start();

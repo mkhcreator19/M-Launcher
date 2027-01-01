@@ -66,6 +66,7 @@ public final class SheetsController {
         int getHardwareMaxRefreshRateHz();
         void onRequestExportBackupFile();
         void onRequestImportBackupFile();
+        void onDialogVisibilityChanged(boolean visible);
     }
 
     final Activity activity;
@@ -138,9 +139,13 @@ public final class SheetsController {
                     backStack.clear();
                 }
             }
+            if (activeDialog == null) {
+                host.onDialogVisibilityChanged(false);
+            }
             host.onSheetDismissed();
         });
         activeDialog = d;
+        host.onDialogVisibilityChanged(true);
         return d;
     }
 
@@ -193,7 +198,7 @@ public final class SheetsController {
 
     Dialog buildSheetDialog(View content, boolean topAligned) {
         SheetUiKit.Pal p = palette();
-        SheetUiKit.DismissibleDialog d = new SheetUiKit.DismissibleDialog(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
+        SheetUiKit.DismissibleDialog d = new SheetUiKit.DismissibleDialog(activity, R.style.MLauncherGlassDialogTheme);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         d.setContentView(content);
         d.setAnimatedRoot(content);
@@ -205,7 +210,7 @@ public final class SheetsController {
     LinearLayout cardContainer(SheetUiKit.Pal p) {
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(SheetUiKit.sheetSurfaceColor(activity, p.surface, false));
+        root.setBackground(SheetUiKit.makeSheetBg(activity, p));
         root.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         root.setPadding(dp(20), dp(44), dp(20), dp(20));
@@ -239,7 +244,7 @@ public final class SheetsController {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP);
         backdrop.addView(card, cardLp);
 
-        SheetUiKit.DismissibleDialog dd = new SheetUiKit.DismissibleDialog(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
+        SheetUiKit.DismissibleDialog dd = new SheetUiKit.DismissibleDialog(activity, R.style.MLauncherGlassDialogTheme);
         dd.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dd.setContentView(backdrop);
         dd.setAnimatedRoot(card);
@@ -444,7 +449,7 @@ public final class SheetsController {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP);
         backdrop.addView(card, cardLp);
 
-        SheetUiKit.DismissibleDialog dd = new SheetUiKit.DismissibleDialog(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
+        SheetUiKit.DismissibleDialog dd = new SheetUiKit.DismissibleDialog(activity, R.style.MLauncherGlassDialogTheme);
         dd.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dd.setContentView(backdrop);
         dd.setAnimatedRoot(card);
@@ -456,11 +461,7 @@ public final class SheetsController {
         LinearLayout searchBar = new LinearLayout(activity);
         searchBar.setOrientation(LinearLayout.HORIZONTAL);
         searchBar.setGravity(Gravity.CENTER_VERTICAL);
-        GradientDrawable inBg = new GradientDrawable();
-        inBg.setColor(SheetUiKit.elevatedSurfaceColor(p.elevated));
-        inBg.setCornerRadius(dp(16));
-        inBg.setStroke(dp(1), p.divider);
-        searchBar.setBackground(inBg);
+        searchBar.setBackground(SheetUiKit.makeInnerCardBg(activity, p, 18f));
         searchBar.setPadding(dp(4), dp(2), dp(4), dp(2));
 
         TextView backBtn = new TextView(activity);
@@ -1297,11 +1298,7 @@ public final class SheetsController {
             for (final MLauncherNotificationListener.NotificationDetail item : items) {
                 final LinearLayout box = new LinearLayout(activity);
                 box.setOrientation(LinearLayout.VERTICAL);
-                GradientDrawable bg = new GradientDrawable();
-                bg.setColor(SheetUiKit.elevatedSurfaceColor(p.elevated));
-                bg.setCornerRadius(dp(14));
-                bg.setStroke(dp(1), p.divider);
-                box.setBackground(bg);
+                box.setBackground(SheetUiKit.makeInnerCardBg(activity, p, 16f));
                 box.setPadding(dp(14), dp(14), dp(14), dp(14));
 
                 LinearLayout topRow = new LinearLayout(activity);
@@ -1584,6 +1581,17 @@ public final class SheetsController {
                 commitConfig(cfg, false);
             } catch (Throwable ignored) {}
         }));
+        body.addView(toggleRow(
+                tr("Liquid Glass Effect", "Hiệu ứng kính lỏng (Liquid Glass)"),
+                tr("Translucent specular glass with real-time blur", "Kính mờ phản chiếu ánh sáng & làm mờ nền thời gian thực"),
+                themeObj.optBoolean("liquid_glass", true), p, checked -> {
+                    try {
+                        themeObj.put("liquid_glass", checked);
+                        cfg.put("theme", themeObj);
+                        commitConfig(cfg, false);
+                        card.setBackground(SheetUiKit.makeSheetBg(activity, p));
+                    } catch (Throwable ignored) {}
+                }));
         body.addView(sliderRow(
                 tr("Dialog Transparency (%)", "Độ trong suốt hộp thoại (%)"),
                 (int) Math.round(themeObj.optDouble("dialog_transparency", 0.18) * 100.0),
@@ -1593,7 +1601,7 @@ public final class SheetsController {
                         cfg.put("theme", themeObj);
                         commitConfig(cfg, false);
                         // Live real-time preview directly on the active Settings sheet
-                        card.setBackgroundColor(SheetUiKit.sheetSurfaceColor(activity, p.surface, false));
+                        card.setBackground(SheetUiKit.makeSheetBg(activity, p));
                     } catch (Throwable ignored) {}
                 }));
 

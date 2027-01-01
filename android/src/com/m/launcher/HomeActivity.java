@@ -275,6 +275,7 @@ public class HomeActivity extends Activity implements MLauncherCanvasView.Action
         if (Boolean.TRUE.equals(appliedHideStatusBar)) {
             reapplyHiddenStatusBarIfVisible();
         }
+        setBackdropBlurActive(false);
         bg.execute(() -> {
             bridge.syncTimeAndBatteryToRust();
             bridge.syncAudioConnectedToRust();
@@ -306,9 +307,27 @@ public class HomeActivity extends Activity implements MLauncherCanvasView.Action
 
     @Override
     public void onSheetDismissed() {
+        setBackdropBlurActive(false);
         if (Boolean.TRUE.equals(appliedHideStatusBar)) {
             getWindow().getDecorView().post(this::reapplyHiddenStatusBarIfVisible);
         }
+    }
+
+    @Override
+    public void onDialogVisibilityChanged(boolean visible) {
+        setBackdropBlurActive(visible);
+    }
+
+    private void setBackdropBlurActive(boolean active) {
+        if (canvasView == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
+        try {
+            if (active && SheetUiKit.isLiquidGlassEnabled() && !SheetUiKit.isGlassBlurSupported(this)) {
+                canvasView.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(
+                        22f, 22f, android.graphics.Shader.TileMode.CLAMP));
+            } else {
+                canvasView.setRenderEffect(null);
+            }
+        } catch (Throwable ignored) {}
     }
 
     @Override

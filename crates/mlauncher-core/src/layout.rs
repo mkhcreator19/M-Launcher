@@ -1652,7 +1652,12 @@ impl SceneState {
         let card_primary = with_alpha(cc.primary, fade);
         let card_accent = with_alpha(cc.accent, fade);
 
-        // Frosted high-contrast notification card + subtle border + left accent bar
+        // Frosted / Liquid Glass notification card + subtle border + left accent bar
+        let card_border = if cc.liquid_glass {
+            with_alpha(0xFFFFFFFF, 0.34 * fade)
+        } else {
+            with_alpha(cc.accent, 0.45 * fade)
+        };
         enc.round_rect(
             cx,
             y,
@@ -1660,9 +1665,21 @@ impl SceneState {
             card_h,
             14.0 * dp,
             with_alpha(cc.surface_elevated, cc.dialog_alpha * fade),
-            with_alpha(cc.accent, 0.45 * fade),
+            card_border,
             1.0 * dp,
         );
+        if cc.liquid_glass {
+            enc.round_rect(
+                cx + 1.5 * dp,
+                y + 1.0 * dp,
+                w - 3.0 * dp,
+                (card_h * 0.44).max(12.0 * dp),
+                12.5 * dp,
+                with_alpha(0xFFFFFFFF, 0.08 * fade),
+                0x00000000,
+                0.0,
+            );
+        }
         enc.round_rect(
             cx + 8.0 * dp,
             y + 10.0 * dp,
@@ -1815,12 +1832,14 @@ struct CanvasColors {
     surface: u32,
     surface_elevated: u32,
     dialog_alpha: f32,
+    liquid_glass: bool,
     is_custom_synced: bool,
 }
 
 impl CanvasColors {
     fn from_palette(cfg: &LauncherConfig, palette: &ResolvedPalette) -> Self {
         let dialog_alpha = (1.0 - cfg.theme.dialog_transparency.clamp(0.0, 0.75)).clamp(0.25, 1.0);
+        let liquid_glass = cfg.theme.liquid_glass;
         if cfg.theme.app_name_color != 0 {
             let synced = cfg.theme.app_name_color | 0xFF00_0000;
             let luma = crate::theme::relative_luminance(synced);
@@ -1834,6 +1853,7 @@ impl CanvasColors {
                 surface: if is_bright { 0xCC12161F } else { 0xE6F8FAFC },
                 surface_elevated: if is_bright { 0xDC181E2A } else { 0xF2FFFFFF },
                 dialog_alpha,
+                liquid_glass,
                 is_custom_synced: true,
             }
         } else {
@@ -1846,6 +1866,7 @@ impl CanvasColors {
                 surface: palette.surface,
                 surface_elevated: palette.surface_elevated,
                 dialog_alpha,
+                liquid_glass,
                 is_custom_synced: false,
             }
         }
