@@ -389,6 +389,8 @@ pub struct LauncherConfig {
     #[serde(default)]
     pub favorites: Vec<String>, // package_name
     #[serde(default)]
+    pub favorites_initialized: bool,
+    #[serde(default)]
     pub hidden_apps: HashSet<String>,
     #[serde(default)]
     pub renamed_apps: HashMap<String, String>,
@@ -479,6 +481,7 @@ impl Default for LauncherConfig {
     fn default() -> Self {
         Self {
             favorites: Vec::new(),
+            favorites_initialized: false,
             hidden_apps: HashSet::new(),
             renamed_apps: HashMap::new(),
             original_icon_apps: HashSet::new(),

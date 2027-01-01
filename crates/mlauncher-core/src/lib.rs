@@ -73,6 +73,9 @@ impl LauncherEngine {
     pub fn load_config_json(&mut self, json: &str) -> Result<(), String> {
         self.config = storage::deserialize_config(json)?;
         self.config.favorites.retain(|f| !f.starts_with("folder:"));
+        if !self.config.favorites.is_empty() {
+            self.config.favorites_initialized = true;
+        }
         self.rebuild_derived();
         Ok(())
     }
@@ -89,6 +92,7 @@ impl LauncherEngine {
         let bundle = storage::restore_backup_json(json)?;
         self.config = bundle.config;
         self.config.favorites.retain(|f| !f.starts_with("folder:"));
+        self.config.favorites_initialized = true;
         self.wellbeing.launch_counts = bundle.launch_counts;
         self.rebuild_derived();
         Ok(())
@@ -107,7 +111,7 @@ impl LauncherEngine {
         self.apps = apps;
 
         // First-launch sensible defaults if user hasn't picked favorites yet
-        if self.config.favorites.is_empty() && !self.apps.is_empty() {
+        if !self.config.favorites_initialized && !self.apps.is_empty() {
             let defaults = [
                 "dialer", "phone", "contacts", "messaging", "mms", "chrome", "browser",
                 "camera", "gallery", "photos", "settings", "youtube", "zalo", "whatsapp",
@@ -130,6 +134,7 @@ impl LauncherEngine {
                 }
             }
             self.config.favorites = picked;
+            self.config.favorites_initialized = true;
         }
         self.rebuild_derived();
     }
@@ -213,6 +218,7 @@ impl LauncherEngine {
 
     // === USER MUTATIONS ===
     pub fn toggle_favorite(&mut self, key: &str) -> bool {
+        self.config.favorites_initialized = true;
         if let Some(pos) = self.config.favorites.iter().position(|x| x == key) {
             self.config.favorites.remove(pos);
             self.rebuild_notifications();
@@ -324,7 +330,7 @@ impl LauncherEngine {
                 };
             }
         }
-        self.wellbeing.record_launch(package_name);
+        self.wellbeing.record_launch(package_name, now_ms);
         self.rebuild_derived();
         let resolved_act = if activity_name.is_empty() {
             self.apps
@@ -621,7 +627,7 @@ mod tests {
             updated_ms: 1000,
             daily: Vec::new(),
         }));
-        engine.wellbeing.record_launch("com.spotify.music");
+        engine.wellbeing.record_launch("com.spotify.music", 1000);
         engine.rebuild_derived();
 
         let custom_gold: u32 = 0xFFFACC15;
@@ -1317,5 +1323,21 @@ mod tests {
         engine.config.clock_scale = 1.5;
         let a_big = get_clock_rect(&mut engine);
         assert!(a_big.w > a_base.w * 1.35 && a_big.h > a_base.h * 1.35, "expected bigger analog clock: {:?} vs {:?}", a_big, a_base);
+    }
+
+    #[test]
+    fn test_removed_favorites_do_not_reseed_on_app_reload() {
+        let mut engine = LauncherEngine::new();
+        engine.set_apps(sample_apps());
+        let seeded = engine.config.favorites.clone();
+        assert!(!seeded.is_empty());
+
+        for key in &seeded {
+            engine.toggle_favorite(key);
+        }
+        assert!(engine.config.favorites.is_empty());
+
+        engine.set_apps(sample_apps());
+        assert!(engine.config.favorites.is_empty(), "defaults must not come back after the user cleared favorites");
     }
 }

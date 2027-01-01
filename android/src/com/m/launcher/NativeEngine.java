@@ -5,6 +5,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
+import org.json.JSONObject;
 
 /**
  * Direct JNI bridge to the Rust engine compiled in libmlauncher.so.
@@ -59,29 +60,62 @@ public final class NativeEngine {
     public static native int nativeExtractDominantColor(byte[] rgba);
 
     public static void loadConfigFromDisk(Context ctx) {
-        String raw = "";
-        try {
-            File f = new File(ctx.getFilesDir(), CONFIG_FILE);
-            if (f.exists()) {
-                try (FileInputStream fis = new FileInputStream(f)) {
-                    byte[] data = new byte[(int) f.length()];
-                    int read = fis.read(data);
-                    if (read > 0) {
-                        raw = new String(data, 0, read, StandardCharsets.UTF_8);
-                    }
-                }
+        String raw = readTextFile(new File(ctx.getFilesDir(), CONFIG_FILE));
+        if (!isValidConfig(raw)) {
+            String backup = readTextFile(new File(ctx.getFilesDir(), CONFIG_FILE + ".bak"));
+            if (isValidConfig(backup)) {
+                raw = backup;
             }
-        } catch (Throwable ignored) {}
-        nativeInit(raw);
+        }
+        nativeInit(isValidConfig(raw) ? raw : "");
     }
 
     public static void saveConfigToDisk(Context ctx) {
         try {
             String json = nativeGetConfigJson();
-            File f = new File(ctx.getFilesDir(), CONFIG_FILE);
-            try (FileOutputStream fos = new FileOutputStream(f)) {
+            if (!isValidConfig(json)) return;
+            File dir = ctx.getFilesDir();
+            File target = new File(dir, CONFIG_FILE);
+            File tmp = new File(dir, CONFIG_FILE + ".tmp");
+            File backup = new File(dir, CONFIG_FILE + ".bak");
+            try (FileOutputStream fos = new FileOutputStream(tmp)) {
                 fos.write(json.getBytes(StandardCharsets.UTF_8));
+                fos.getFD().sync();
+            }
+            if (target.exists() && isValidConfig(readTextFile(target))) {
+                backup.delete();
+                if (!target.renameTo(backup)) {
+                    if (!tmp.renameTo(target)) tmp.delete();
+                    return;
+                }
+            }
+            if (!tmp.renameTo(target)) {
+                if (backup.exists() && !target.exists()) backup.renameTo(target);
+                tmp.delete();
             }
         } catch (Throwable ignored) {}
+    }
+
+    private static String readTextFile(File f) {
+        try {
+            if (!f.exists()) return "";
+            try (FileInputStream fis = new FileInputStream(f)) {
+                byte[] data = new byte[(int) f.length()];
+                int read = fis.read(data);
+                return read > 0 ? new String(data, 0, read, StandardCharsets.UTF_8) : "";
+            }
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    private static boolean isValidConfig(String raw) {
+        if (raw == null || raw.trim().isEmpty()) return false;
+        try {
+            new JSONObject(raw);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 }

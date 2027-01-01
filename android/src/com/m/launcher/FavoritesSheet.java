@@ -207,7 +207,7 @@ final class FavoritesSheet {
                                 int rawFrom = rawIndices.get(startIdx);
                                 int rawTo = rawIndices.get(curIdx);
                                 NativeEngine.nativeMoveFavorite(rawFrom, rawTo);
-                                NativeEngine.saveConfigToDisk(activity);
+                                ctrl.host.saveConfigAsync();
                                 ctrl.host.onStateMutated(false);
                                 startIdx = -1;
                                 curIdx = -1;
@@ -264,7 +264,7 @@ final class FavoritesSheet {
                     upBtn.setOnClickListener(v -> {
                         v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
                         NativeEngine.nativeMoveFavorite(rawIndices.get(idx), rawIndices.get(idx - 1));
-                        NativeEngine.saveConfigToDisk(activity);
+                        ctrl.host.saveConfigAsync();
                         ctrl.host.onStateMutated(false);
                         rebuildRef[0].run();
                     });
@@ -286,7 +286,7 @@ final class FavoritesSheet {
                     downBtn.setOnClickListener(v -> {
                         v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
                         NativeEngine.nativeMoveFavorite(rawIndices.get(idx), rawIndices.get(idx + 1));
-                        NativeEngine.saveConfigToDisk(activity);
+                        ctrl.host.saveConfigAsync();
                         ctrl.host.onStateMutated(false);
                         rebuildRef[0].run();
                     });
@@ -302,7 +302,7 @@ final class FavoritesSheet {
                 removeBtn.setLayoutParams(new LinearLayout.LayoutParams(SheetUiKit.dp(activity, 34), SheetUiKit.dp(activity, 34)));
                 removeBtn.setOnClickListener(v -> {
                     NativeEngine.nativeToggleFavorite(pkg);
-                    NativeEngine.saveConfigToDisk(activity);
+                    ctrl.host.saveConfigAsync();
                     ctrl.host.onStateMutated(false);
                     CheckBox cb = checkBoxByPkg.get(pkg);
                     if (cb != null) {
@@ -354,7 +354,7 @@ final class FavoritesSheet {
             cb.setOnCheckedChangeListener((b, ch) -> {
                 if (suppressCheck[0]) return;
                 NativeEngine.nativeToggleFavorite(app.packageName);
-                NativeEngine.saveConfigToDisk(activity);
+                ctrl.host.saveConfigAsync();
                 ctrl.host.onStateMutated(false);
                 rebuildRef[0].run();
             });
