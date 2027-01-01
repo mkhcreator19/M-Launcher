@@ -40,7 +40,7 @@ final class AppearanceSheets {
         if ("null".equals(curPackPkg)) curPackPkg = "";
 
         LinearLayout card = ctrl.cardContainer(p);
-        Dialog dlg = ctrl.buildSheetDialog(ctrl.wrapInMarginFrame(card), false);
+        Dialog dlg = ctrl.buildSheetDialog(card, false);
         card.addView(ctrl.headerTitle(SheetUiKit.tr("Icon Pack", "Gói biểu tượng"), p));
 
         LinearLayout body = new LinearLayout(activity);
@@ -227,7 +227,7 @@ final class AppearanceSheets {
         };
 
         LinearLayout card = ctrl.cardContainer(p);
-        Dialog dlg = ctrl.buildSheetDialog(ctrl.wrapInMarginFrame(card), false);
+        Dialog dlg = ctrl.buildSheetDialog(card, false);
         card.addView(ctrl.headerTitle(SheetUiKit.tr("Icon Shape", "Hình dạng biểu tượng"), p));
 
         LinearLayout body = new LinearLayout(activity);
@@ -303,7 +303,7 @@ final class AppearanceSheets {
         int current = (int) themeObj.optLong("app_name_color", 0L);
 
         LinearLayout card = ctrl.cardContainer(p);
-        Dialog dlg = ctrl.buildSheetDialog(ctrl.wrapInMarginFrame(card), false);
+        Dialog dlg = ctrl.buildSheetDialog(card, false);
         card.addView(ctrl.headerTitle(SheetUiKit.tr("Interface & Text Color", "Màu chữ & Giao diện"), p));
 
         int[] colors = new int[] {
@@ -431,7 +431,7 @@ final class AppearanceSheets {
         };
 
         LinearLayout card = ctrl.cardContainer(p);
-        Dialog dlg = ctrl.buildSheetDialog(ctrl.wrapInMarginFrame(card), false);
+        Dialog dlg = ctrl.buildSheetDialog(card, false);
         card.addView(ctrl.headerTitle(SheetUiKit.tr("Display Refresh Rate", "Tần số quét màn hình"), p));
         TextView hint = new TextView(activity);
         hint.setText(I18n.isVi()
@@ -500,7 +500,7 @@ final class AppearanceSheets {
         final int current = (int) themeObj.optLong("icon_color", 0L);
 
         LinearLayout card = ctrl.cardContainer(p);
-        Dialog dlg = ctrl.buildSheetDialog(ctrl.wrapInMarginFrame(card), false);
+        Dialog dlg = ctrl.buildSheetDialog(card, false);
         card.addView(ctrl.headerTitle(SheetUiKit.tr("Icon Color", "Màu biểu tượng"), p));
 
         // Live preview card

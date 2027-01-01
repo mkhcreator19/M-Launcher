@@ -318,6 +318,11 @@ public class HomeActivity extends Activity implements MLauncherCanvasView.Action
         setBackdropBlurActive(visible);
     }
 
+    @Override
+    public void saveConfigAsync() {
+        bg.execute(() -> NativeEngine.saveConfigToDisk(HomeActivity.this));
+    }
+
     private void setBackdropBlurActive(boolean active) {
         if (canvasView == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
         try {
@@ -898,6 +903,7 @@ public class HomeActivity extends Activity implements MLauncherCanvasView.Action
                 main.post(() -> {
                     if (isFinishing() || isDestroyed()) return;
                     if (restored) {
+                        SheetUiKit.invalidateGlassCache();
                         bridge.invalidateIconCache();
                         applyWindowConfigFromRust(true);
                         if (canvasView != null) canvasView.invalidate();

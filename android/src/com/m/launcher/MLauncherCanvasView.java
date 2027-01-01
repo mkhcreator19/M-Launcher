@@ -57,8 +57,19 @@ public class MLauncherCanvasView extends View {
 
     private final int[] layerSaves = new int[16];
     private int layerDepth = 0;
+    private byte[] strBuf = new byte[256];
+    private boolean shadowLayerActive = false;
     private float lastTapX = 0f;
     private float lastTapY = 0f;
+
+    private String readUtf8(ByteBuffer bb, int len) {
+        if (len <= 0) return "";
+        if (len > strBuf.length) {
+            strBuf = new byte[Math.max(len, strBuf.length * 2)];
+        }
+        bb.get(strBuf, 0, len);
+        return new String(strBuf, 0, len, StandardCharsets.UTF_8);
+    }
 
     public float getLastTapX() {
         return lastTapX;
@@ -278,22 +289,24 @@ public class MLauncherCanvasView extends View {
                     int weight = bb.get() & 0xFF;
                     float maxW = bb.getFloat();
                     int len = bb.getShort() & 0xFFFF;
-                    byte[] bytes = new byte[len];
-                    bb.get(bytes);
-                    String str = new String(bytes, StandardCharsets.UTF_8);
+                    String str = readUtf8(bb, len);
 
                     textPaint.setTextSize(sz);
                     textPaint.setColor(argb);
                     textPaint.setTypeface(weight == 0 ? tfLight : weight == 2 ? tfMed : weight == 3 ? tfBold : tfReg);
                     textPaint.setTextAlign(align == 1 ? Paint.Align.CENTER : align == 2 ? Paint.Align.RIGHT : Paint.Align.LEFT);
-                    // Crisp readability shadow over wallpaper for light & vivid text colors
+                    // Crisp readability shadow over wallpaper (only toggle layer when state flips)
                     int r = (argb >> 16) & 0xFF, g = (argb >> 8) & 0xFF, b = argb & 0xFF;
-                    if (r + g + b > 260) {
-                        textPaint.setShadowLayer(2.5f * density, 0f, 1.0f * density, 0x88000000);
-                    } else {
-                        textPaint.clearShadowLayer();
+                    boolean needShadow = (r + g + b) > 260;
+                    if (needShadow != shadowLayerActive) {
+                        shadowLayerActive = needShadow;
+                        if (needShadow) {
+                            textPaint.setShadowLayer(2.5f * density, 0f, 1.0f * density, 0x88000000);
+                        } else {
+                            textPaint.clearShadowLayer();
+                        }
                     }
-                    CharSequence drawStr = maxW > 0f
+                    CharSequence drawStr = (maxW > 0f && textPaint.measureText(str) > maxW)
                             ? TextUtils.ellipsize(str, textPaint, maxW, TextUtils.TruncateAt.END)
                             : str;
                     canvas.drawText(drawStr, 0, drawStr.length(), tx, ty, textPaint);
@@ -303,9 +316,7 @@ public class MLauncherCanvasView extends View {
                     float ix = bb.getFloat(), iy = bb.getFloat(), size = bb.getFloat();
                     int alpha = bb.get() & 0xFF;
                     int len = bb.getShort() & 0xFFFF;
-                    byte[] bytes = new byte[len];
-                    bb.get(bytes);
-                    String pkg = new String(bytes, StandardCharsets.UTF_8);
+                    String pkg = readUtf8(bb, len);
                     Bitmap bmp = bridge.getIconNonBlocking(pkg);
                     if (bmp != null) {
                         bmpPaint.setAlpha(alpha);

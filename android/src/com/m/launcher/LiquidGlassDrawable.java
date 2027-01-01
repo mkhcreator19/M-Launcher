@@ -18,8 +18,7 @@ import android.graphics.drawable.Drawable;
  */
 final class LiquidGlassDrawable extends Drawable {
     private static final int MODE_FLOATING_CARD = 0;
-    private static final int MODE_FULL_SHEET = 1;
-    private static final int MODE_RECESSED_PILL = 2;
+    private static final int MODE_RECESSED_PILL = 1;
 
     private final int mode;
     private final int baseSurfaceRgb;
@@ -57,10 +56,6 @@ final class LiquidGlassDrawable extends Drawable {
         return new LiquidGlassDrawable(activity, p, MODE_FLOATING_CARD, 24f);
     }
 
-    static LiquidGlassDrawable forFullSheet(Activity activity, SheetUiKit.Pal p) {
-        return new LiquidGlassDrawable(activity, p, MODE_FULL_SHEET, 0f);
-    }
-
     static LiquidGlassDrawable forRecessedPill(Activity activity, SheetUiKit.Pal p, float cornerDp) {
         return new LiquidGlassDrawable(activity, p, MODE_RECESSED_PILL, cornerDp);
     }
@@ -87,7 +82,7 @@ final class LiquidGlassDrawable extends Drawable {
         float h = bounds.height();
         if (w <= 0f || h <= 0f) return;
 
-        float inset = mode == MODE_FULL_SHEET ? 0f : rimPaint.getStrokeWidth() * 0.5f;
+        float inset = rimPaint.getStrokeWidth() * 0.5f;
         cardRect.set(bounds.left + inset, bounds.top + inset, bounds.right - inset, bounds.bottom - inset);
         float innerInset = inset + 1.15f * density;
         innerRect.set(bounds.left + innerInset, bounds.top + innerInset, bounds.right - innerInset, bounds.bottom - innerInset);
@@ -96,10 +91,8 @@ final class LiquidGlassDrawable extends Drawable {
         float opacity = 1.0f - transparency;
         if (mode == MODE_FLOATING_CARD) {
             opacity = Math.min(0.96f, Math.max(0.22f, opacity * 0.96f));
-        } else if (mode == MODE_RECESSED_PILL) {
-            opacity = Math.min(0.94f, Math.max(0.20f, opacity * 0.84f));
         } else {
-            opacity = Math.min(0.96f, Math.max(0.24f, opacity * 0.92f));
+            opacity = Math.min(0.94f, Math.max(0.20f, opacity * 0.84f));
         }
         int baseAlpha = Math.round(opacity * 255f);
         int topTint = lightSurface
@@ -123,7 +116,7 @@ final class LiquidGlassDrawable extends Drawable {
         float sheenRadius = Math.max(w * 0.72f, h * 0.42f);
         int sheenAlpha = lightSurface
                 ? (mode == MODE_RECESSED_PILL ? 0x42 : 0x58)
-                : (mode == MODE_RECESSED_PILL ? 0x1D : (mode == MODE_FULL_SHEET ? 0x22 : 0x2E));
+                : (mode == MODE_RECESSED_PILL ? 0x1D : 0x2E);
         topCausticPaint.setShader(new RadialGradient(
                 cardRect.left + w * 0.28f,
                 cardRect.top - h * 0.04f,
@@ -182,22 +175,13 @@ final class LiquidGlassDrawable extends Drawable {
             rebuildShaders(getBounds());
             if (cardRect.isEmpty()) return;
         }
-        if (mode == MODE_FULL_SHEET) {
-            canvas.drawRect(cardRect, bodyPaint);
-            canvas.drawRect(cardRect, topCausticPaint);
-            canvas.drawRect(cardRect, accentBouncePaint);
-            // Crisp specular top hairline across the sheet edge
-            canvas.drawLine(cardRect.left, cardRect.top + 0.6f * density,
-                    cardRect.right, cardRect.top + 0.6f * density, innerHighlightPaint);
-        } else {
-            canvas.drawRoundRect(cardRect, cornerPx, cornerPx, bodyPaint);
-            canvas.drawRoundRect(cardRect, cornerPx, cornerPx, topCausticPaint);
-            canvas.drawRoundRect(cardRect, cornerPx, cornerPx, accentBouncePaint);
-            canvas.drawRoundRect(cardRect, cornerPx, cornerPx, rimPaint);
-            if (mode == MODE_FLOATING_CARD) {
-                float ir = Math.max(0f, cornerPx - 1.15f * density);
-                canvas.drawRoundRect(innerRect, ir, ir, innerHighlightPaint);
-            }
+        canvas.drawRoundRect(cardRect, cornerPx, cornerPx, bodyPaint);
+        canvas.drawRoundRect(cardRect, cornerPx, cornerPx, topCausticPaint);
+        canvas.drawRoundRect(cardRect, cornerPx, cornerPx, accentBouncePaint);
+        canvas.drawRoundRect(cardRect, cornerPx, cornerPx, rimPaint);
+        if (mode == MODE_FLOATING_CARD) {
+            float ir = Math.max(0f, cornerPx - 1.15f * density);
+            canvas.drawRoundRect(innerRect, ir, ir, innerHighlightPaint);
         }
     }
 

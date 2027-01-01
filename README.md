@@ -4,7 +4,7 @@
 
 - **Landing Page**: https://mkhcreator19.github.io/M-Launcher/
 - **Download APK (GitHub Releases — v1.0.0)**: https://github.com/mkhcreator19/M-Launcher/releases/download/v1.0.0/M-Launcher-v1.0.0.apk
-- **SHA-256**: `96af474935e7a395e5f048f062a9b9f1e1bd6b7390ebefe927d72677255da06e`
+- **SHA-256**: `cc463e7c7c513ce560b60b58a665ab886865804e4f64b2eba2ab30a2bf63cb59`
 
 ## Highlights
 
@@ -12,7 +12,7 @@
 - **120/144 Hz Smooth Transitions**: Critically-damped `Home ↔ All Apps` cross-fade/parallax layers, bouncy Wave Alphabet spring, swipe spring-back, and native `ClipReveal` app launches.
 - **Wave Alphabet One-Handed Navigation**: Glide your thumb along the right edge to jump directly to any app, plus GPU-accelerated Favorites drag-and-drop reordering (`≡` / `↑` / `↓` / `×`).
 - **M Linear Gradient Icon Pack (`v9`, Built-in)**: Original `192×192` vector outline icons (`124` rules) extracting 1–3 brand colors directly from each app's original system icon, **per-app Original System Icon override** in the App Popup, 7 icon shapes, and standard Play Store icon pack support.
-- **Liquid Glass Effect & Dialog Transparency Slider**: Multi-layer optical **Liquid Glass** (`LiquidGlassDrawable` with cached shaders, caustic dome sheen, opposite-corner accent bounce, and Fresnel specular bevel rim) + real-time Android 12+ blur (`MLauncherGlassDialogTheme`) and `RenderEffect` fallback, paired with a `0%–75%` Dialog Transparency slider with live preview inside Settings.
+- **Compact Floating Liquid Glass Menus & Pop-Ups**: All dialogs, settings, pickers, and app pop-ups float as compact `24 dp` Liquid Glass cards (`LiquidGlassDrawable` with cached shaders, caustic dome sheen, accent bounce, and Fresnel specular bevel rim) with top drag-down pill, async non-blocking slider persistence, vibrant light-mode switches, and a live `0%–75%` Dialog Transparency slider.
 - **Smart Search + Instant Enter Launch**: Auto-sizing floating card supporting Apps, Calculator, Unit Conversions, Shortcuts, Contacts, and Web Search — top hit is highlighted with a `↵` badge and executes immediately on keyboard Search/Enter.
 - **Predictive Back & SAF `.json` Backup**: Native `OnBackInvokedCallback` (`API 33+`) across `HomeActivity` and dialogs (sub-menus cleanly pop back to Settings), plus zero-permission Storage Access Framework `.json` backup export/import alongside clipboard copy/restore.
 - **Instant 0–1 ms Unlock & Anti-Black Wallpaper Underlay**: Zero-IPC `onResume()` (`0–1 ms`), seamless LTPO/UDFPS refresh-rate control, and an optional zero-permission cached wallpaper underlay (`RGB_565` via Android Photo Picker) to eliminate the momentary black wallpaper flash on Vivo/OriginOS fingerprint unlock.

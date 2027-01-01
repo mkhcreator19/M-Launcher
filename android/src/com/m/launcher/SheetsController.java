@@ -67,6 +67,7 @@ public final class SheetsController {
         void onRequestExportBackupFile();
         void onRequestImportBackupFile();
         void onDialogVisibilityChanged(boolean visible);
+        void saveConfigAsync();
     }
 
     final Activity activity;
@@ -184,9 +185,16 @@ public final class SheetsController {
         }
     }
 
+    void commitConfigLive(JSONObject cfg) {
+        NativeEngine.nativeUpdateConfigJson(cfg.toString());
+        SheetUiKit.invalidateGlassCache();
+        host.onStateMutated(false);
+    }
+
     void commitConfig(JSONObject cfg, boolean iconsChanged) {
         NativeEngine.nativeUpdateConfigJson(cfg.toString());
-        NativeEngine.saveConfigToDisk(activity);
+        SheetUiKit.invalidateGlassCache();
+        host.saveConfigAsync();
         host.onStateMutated(iconsChanged);
     }
 
@@ -235,12 +243,9 @@ public final class SheetsController {
         root.setClickable(true);
         root.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.setPadding(dp(14), dp(12), dp(14), dp(12));
+        root.setPadding(dp(14), dp(10), dp(14), dp(12));
+        root.addView(SheetUiKit.createDragPill(activity, p));
         return root;
-    }
-
-    View wrapInMarginFrame(View inner) {
-        return inner;
     }
 
     ScrollView compactSheetScroll(LinearLayout inner, int reserveDp) {
@@ -455,10 +460,11 @@ public final class SheetsController {
                 new int[] { android.R.attr.state_checked },
                 new int[] {}
         };
+        int onCol = SheetUiKit.switchCheckedColor(p);
         int trackOff = SheetUiKit.relativeLuminance(p.surface | 0xFF000000) > 0.5 ? 0x330F172A : 0x33FFFFFF;
         int thumbOff = SheetUiKit.relativeLuminance(p.surface | 0xFF000000) > 0.5 ? 0xFFCBD5E1 : 0xFF94A3B8;
-        sw.setThumbTintList(new ColorStateList(states, new int[] { p.accentText, thumbOff }));
-        sw.setTrackTintList(new ColorStateList(states, new int[] { (p.accentText & 0x00FFFFFF) | 0x66000000, trackOff }));
+        sw.setThumbTintList(new ColorStateList(states, new int[] { onCol, thumbOff }));
+        sw.setTrackTintList(new ColorStateList(states, new int[] { (onCol & 0x00FFFFFF) | 0x66000000, trackOff }));
         sw.setOnCheckedChangeListener((btn, isChecked) -> listener.onChanged(isChecked));
         row.addView(sw);
         row.setOnClickListener(v -> sw.setChecked(!sw.isChecked()));
@@ -849,7 +855,7 @@ public final class SheetsController {
         boolean isBatched = SheetUiKit.jsonArrayContains(cfg.optJSONArray("summary_batched_apps"), pkg);
 
         LinearLayout card = cardContainer(p);
-        Dialog dlg = buildSheetDialog(wrapInMarginFrame(card), false);
+        Dialog dlg = buildSheetDialog(card, false);
 
         LinearLayout headerBar = new LinearLayout(activity);
         headerBar.setOrientation(LinearLayout.HORIZONTAL);
@@ -1053,7 +1059,7 @@ public final class SheetsController {
     public void showUsageBreakerPrompt(String pkg, String appLabel, int usedMins, int limitMins, int launches) {
         SheetUiKit.Pal p = SheetUiKit.palette();
         LinearLayout card = cardContainer(p);
-        Dialog dlg = buildSheetDialog(wrapInMarginFrame(card), false);
+        Dialog dlg = buildSheetDialog(card, false);
 
         card.addView(headerTitle(tr("Take a Mindful Moment", "Dừng lại một chút"), p));
         TextView msg = new TextView(activity);
@@ -1092,7 +1098,7 @@ public final class SheetsController {
         backStack.clear();
         SheetUiKit.Pal p = SheetUiKit.palette();
         LinearLayout card = cardContainer(p);
-        Dialog dlg = buildSheetDialog(wrapInMarginFrame(card), false);
+        Dialog dlg = buildSheetDialog(card, false);
         card.addView(headerTitle(tr("Your Agenda", "Lịch trình của bạn"), p));
 
         boolean granted = activity.checkSelfPermission(Manifest.permission.READ_CALENDAR)
@@ -1434,7 +1440,7 @@ public final class SheetsController {
     public void showDirectReplyDialog(String notificationKey) {
         SheetUiKit.Pal p = SheetUiKit.palette();
         LinearLayout card = cardContainer(p);
-        Dialog dlg = buildSheetDialog(wrapInMarginFrame(card), false);
+        Dialog dlg = buildSheetDialog(card, false);
         card.addView(headerTitle(tr("Quick Reply", "Trả lời nhanh"), p));
         EditText et = new EditText(activity);
         et.setHint(tr("Type reply...", "Nhập nội dung trả lời..."));
@@ -1474,7 +1480,7 @@ public final class SheetsController {
         final JSONObject themeObj = theme;
 
         LinearLayout card = cardContainer(p);
-        Dialog dlg = buildSheetDialog(wrapInMarginFrame(card), false);
+        Dialog dlg = buildSheetDialog(card, false);
         card.addView(headerTitle(tr("M Launcher Settings", "Cài đặt M Launcher"), p));
 
         LinearLayout body = new LinearLayout(activity);
@@ -1590,14 +1596,14 @@ public final class SheetsController {
             try {
                 themeObj.put("icon_scale", val / 100.0);
                 cfg.put("theme", themeObj);
-                commitConfig(cfg, false);
+                commitConfigLive(cfg);
             } catch (Throwable ignored) {}
         }));
         body.addView(sliderRow(tr("Font Scale (%)", "Cỡ chữ (%)"), (int) (themeObj.optDouble("font_scale", 1.0) * 100), 80, 120, p, val -> {
             try {
                 themeObj.put("font_scale", val / 100.0);
                 cfg.put("theme", themeObj);
-                commitConfig(cfg, false);
+                commitConfigLive(cfg);
             } catch (Throwable ignored) {}
         }));
         boolean hasUnderlay = bridge.hasUnderlayWallpaper();
@@ -1621,7 +1627,7 @@ public final class SheetsController {
             try {
                 themeObj.put("wallpaper_dim_alpha", val / 100.0);
                 cfg.put("theme", themeObj);
-                commitConfig(cfg, false);
+                commitConfigLive(cfg);
             } catch (Throwable ignored) {}
         }));
         body.addView(toggleRow(
@@ -1629,9 +1635,13 @@ public final class SheetsController {
                 tr("Translucent specular glass with real-time blur", "Kính mờ phản chiếu ánh sáng & làm mờ nền thời gian thực"),
                 themeObj.optBoolean("liquid_glass", true), p, checked -> {
                     try {
+                        float curTr = (float) themeObj.optDouble("dialog_transparency", 0.18);
                         themeObj.put("liquid_glass", checked);
                         cfg.put("theme", themeObj);
-                        commitConfig(cfg, false);
+                        SheetUiKit.syncGlassCache(checked, curTr);
+                        NativeEngine.nativeUpdateConfigJson(cfg.toString());
+                        host.saveConfigAsync();
+                        host.onStateMutated(false);
                         card.setBackground(SheetUiKit.makeFloatingCardBg(activity, p));
                     } catch (Throwable ignored) {}
                 }));
@@ -1640,10 +1650,14 @@ public final class SheetsController {
                 (int) Math.round(themeObj.optDouble("dialog_transparency", 0.18) * 100.0),
                 0, 75, p, val -> {
                     try {
-                        themeObj.put("dialog_transparency", val / 100.0);
+                        float trVal = val / 100.0f;
+                        boolean lg = themeObj.optBoolean("liquid_glass", true);
+                        themeObj.put("dialog_transparency", trVal);
                         cfg.put("theme", themeObj);
-                        commitConfig(cfg, false);
-                        // Live real-time preview directly on the active Settings sheet
+                        SheetUiKit.syncGlassCache(lg, trVal);
+                        NativeEngine.nativeUpdateConfigJson(cfg.toString());
+                        host.onStateMutated(false);
+                        // Live real-time preview directly on the active Settings sheet (0 JNI, 0 disk I/O)
                         card.setBackground(SheetUiKit.makeFloatingCardBg(activity, p));
                     } catch (Throwable ignored) {}
                 }));
@@ -1818,7 +1832,7 @@ public final class SheetsController {
         JSONObject cfg = readConfig();
         JSONArray hidden = cfg.optJSONArray("hidden_apps");
         LinearLayout card = cardContainer(p);
-        Dialog dlg = buildSheetDialog(wrapInMarginFrame(card), false);
+        Dialog dlg = buildSheetDialog(card, false);
         card.addView(headerTitle(tr("Hidden Apps", "Ứng dụng đã ẩn"), p));
         LinearLayout body = new LinearLayout(activity);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -1844,7 +1858,7 @@ public final class SheetsController {
     private void showUsageRecapSheet() {
         SheetUiKit.Pal p = SheetUiKit.palette();
         LinearLayout card = cardContainer(p);
-        Dialog dlg = buildSheetDialog(wrapInMarginFrame(card), false);
+        Dialog dlg = buildSheetDialog(card, false);
         card.addView(headerTitle(tr("Usage Recap (Today)", "Thống kê hôm nay"), p));
         LinearLayout body = new LinearLayout(activity);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -1873,7 +1887,7 @@ public final class SheetsController {
     private void showBackupRestoreSheet() {
         SheetUiKit.Pal p = SheetUiKit.palette();
         LinearLayout card = cardContainer(p);
-        Dialog dlg = buildSheetDialog(wrapInMarginFrame(card), false);
+        Dialog dlg = buildSheetDialog(card, false);
         card.addView(headerTitle(tr("Backup & Restore", "Sao lưu & Khôi phục"), p));
 
         LinearLayout fileBtns = new LinearLayout(activity);
@@ -1940,7 +1954,7 @@ public final class SheetsController {
     private void showRenameDialog(String pkg, String current) {
         SheetUiKit.Pal p = SheetUiKit.palette();
         LinearLayout card = cardContainer(p);
-        Dialog dlg = buildSheetDialog(wrapInMarginFrame(card), false);
+        Dialog dlg = buildSheetDialog(card, false);
         card.addView(headerTitle(tr("Rename App", "Đổi tên ứng dụng"), p));
         EditText et = new EditText(activity);
         et.setText(current);
@@ -1968,7 +1982,7 @@ public final class SheetsController {
     private void showUsageBreakerPicker(String pkg, String label) {
         SheetUiKit.Pal p = SheetUiKit.palette();
         LinearLayout card = cardContainer(p);
-        Dialog dlg = buildSheetDialog(wrapInMarginFrame(card), false);
+        Dialog dlg = buildSheetDialog(card, false);
         card.addView(headerTitle("Usage Breaker: " + label, p));
         int[] presets = new int[]{0, 5, 15, 30, 60};
         String[] labels = I18n.isVi()
@@ -2010,7 +2024,7 @@ public final class SheetsController {
     private void showChoiceSheet(String title, String[] choices, ChoiceListener listener) {
         SheetUiKit.Pal p = SheetUiKit.palette();
         LinearLayout card = cardContainer(p);
-        Dialog dlg = buildSheetDialog(wrapInMarginFrame(card), false);
+        Dialog dlg = buildSheetDialog(card, false);
         card.addView(headerTitle(title, p));
         LinearLayout body = new LinearLayout(activity);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -2039,8 +2053,9 @@ public final class SheetsController {
         SeekBar sb = new SeekBar(activity);
         sb.setMax(max - min);
         sb.setProgress(Math.max(0, Math.min(max - min, current - min)));
-        sb.setProgressTintList(ColorStateList.valueOf(p.accentText));
-        sb.setThumbTintList(ColorStateList.valueOf(p.accentText));
+        int accentTint = SheetUiKit.switchCheckedColor(p);
+        sb.setProgressTintList(ColorStateList.valueOf(accentTint));
+        sb.setThumbTintList(ColorStateList.valueOf(accentTint));
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 int v = min + progress;
@@ -2048,7 +2063,9 @@ public final class SheetsController {
                 if (fromUser) listener.onChanged(v);
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+            @Override public void onStopTrackingTouch(SeekBar seekBar) {
+                host.saveConfigAsync();
+            }
         });
         box.addView(sb);
         return box;

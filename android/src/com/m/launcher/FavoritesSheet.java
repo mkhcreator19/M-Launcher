@@ -49,7 +49,7 @@ final class FavoritesSheet {
         final boolean[] suppressCheck = new boolean[]{false};
 
         LinearLayout card = ctrl.cardContainer(p);
-        Dialog dlg = ctrl.buildSheetDialog(ctrl.wrapInMarginFrame(card), false);
+        Dialog dlg = ctrl.buildSheetDialog(card, false);
         card.addView(ctrl.headerTitle(SheetUiKit.tr("Your Favorites", "Ứng dụng Yêu thích"), p));
 
         LinearLayout body = new LinearLayout(activity);
@@ -131,10 +131,7 @@ final class FavoritesSheet {
                 rlp.bottomMargin = SheetUiKit.dp(activity, 3);
                 row.setLayoutParams(rlp);
 
-                final GradientDrawable rowBg = new GradientDrawable();
-                rowBg.setColor(p.elevated);
-                rowBg.setCornerRadius(SheetUiKit.dp(activity, 14));
-                row.setBackground(rowBg);
+                row.setBackground(SheetUiKit.makeInnerCardBg(activity, p, 14f));
 
                 // Drag handle (≡)
                 TextView handle = new TextView(activity);
@@ -158,7 +155,11 @@ final class FavoritesSheet {
                             curIdx = startIdx;
                             startRawY = ev.getRawY();
                             stepH = Math.max(1f, row.getHeight() + SheetUiKit.dp(activity, 8));
-                            rowBg.setStroke(SheetUiKit.dp(activity, 1), p.accentText);
+                            GradientDrawable dragBg = new GradientDrawable();
+                            dragBg.setColor(SheetUiKit.elevatedSurfaceColor(p.elevated));
+                            dragBg.setCornerRadius(SheetUiKit.dp(activity, 14));
+                            dragBg.setStroke(SheetUiKit.dp(activity, 1), SheetUiKit.switchCheckedColor(p));
+                            row.setBackground(dragBg);
                             row.setTranslationZ(SheetUiKit.dp(activity, 8));
                             row.setElevation(SheetUiKit.dp(activity, 8));
                             row.animate().scaleX(1.02f).scaleY(1.02f).alpha(0.95f).setDuration(90).start();
@@ -191,7 +192,7 @@ final class FavoritesSheet {
                             return true;
                         } else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
                             scroll.requestDisallowInterceptTouchEvent(false);
-                            rowBg.setStroke(0, 0);
+                            row.setBackground(SheetUiKit.makeInnerCardBg(activity, p, 14f));
                             row.setTranslationZ(0f);
                             row.setElevation(0f);
 

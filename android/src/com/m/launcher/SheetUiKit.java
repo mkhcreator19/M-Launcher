@@ -175,32 +175,74 @@ final class SheetUiKit {
         }
     }
 
+    private static volatile Boolean cachedLiquidGlass = null;
+    private static volatile Float cachedDialogTransparency = null;
+
+    static void syncGlassCache(boolean liquidGlass, float transparency) {
+        cachedLiquidGlass = liquidGlass;
+        cachedDialogTransparency = Math.max(0f, Math.min(0.75f, transparency));
+    }
+
+    static void invalidateGlassCache() {
+        cachedLiquidGlass = null;
+        cachedDialogTransparency = null;
+    }
+
     static boolean isLiquidGlassEnabled() {
+        Boolean c = cachedLiquidGlass;
+        if (c != null) return c;
+        boolean val = true;
         try {
             JSONObject cfg = new JSONObject(NativeEngine.nativeGetConfigJson());
             JSONObject theme = cfg.optJSONObject("theme");
             if (theme != null && theme.has("liquid_glass")) {
-                return theme.optBoolean("liquid_glass", true);
+                val = theme.optBoolean("liquid_glass", true);
             }
         } catch (Throwable ignored) {}
-        return true;
+        cachedLiquidGlass = val;
+        return val;
     }
 
     static float getDialogTransparency() {
+        Float c = cachedDialogTransparency;
+        if (c != null) return c;
+        float val = 0.18f;
         try {
             JSONObject cfg = new JSONObject(NativeEngine.nativeGetConfigJson());
             JSONObject theme = cfg.optJSONObject("theme");
             if (theme != null) {
                 double raw = theme.optDouble("dialog_transparency", 0.18);
-                return Math.max(0f, Math.min(0.75f, (float) raw));
+                val = Math.max(0f, Math.min(0.75f, (float) raw));
             }
         } catch (Throwable ignored) {}
-        return 0.18f;
+        cachedDialogTransparency = val;
+        return val;
     }
 
-    static int getDialogAlphaByte(float transparency) {
-        float clamped = Math.max(0f, Math.min(0.75f, transparency));
-        return Math.round((1.0f - clamped) * 255f);
+    static int switchCheckedColor(Pal p) {
+        boolean light = relativeLuminance(p.surface | 0xFF000000) > 0.5;
+        if (light) {
+            float[] hsv = new float[3];
+            Color.colorToHSV(p.accentText | 0xFF000000, hsv);
+            if (hsv[1] < 0.28f) {
+                return 0xFF0284C7;
+            }
+        }
+        return p.accentText;
+    }
+
+    static View createDragPill(Activity activity, Pal p) {
+        View pill = new View(activity);
+        GradientDrawable bg = new GradientDrawable();
+        boolean light = relativeLuminance(p.surface | 0xFF000000) > 0.5;
+        bg.setColor(light ? 0x330F172A : 0x44FFFFFF);
+        bg.setCornerRadius(dp(activity, 2));
+        pill.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(activity, 36), dp(activity, 4));
+        lp.gravity = Gravity.CENTER_HORIZONTAL;
+        lp.bottomMargin = dp(activity, 8);
+        pill.setLayoutParams(lp);
+        return pill;
     }
 
     static int sheetSurfaceColor(Activity act, int baseSurface, boolean isFloatingCard) {
@@ -330,13 +372,6 @@ final class SheetUiKit {
         return cardBg;
     }
 
-    static android.graphics.drawable.Drawable makeSheetBg(Activity activity, Pal p) {
-        if (isLiquidGlassEnabled()) {
-            return LiquidGlassDrawable.forFullSheet(activity, p);
-        }
-        return new ColorDrawable(sheetSurfaceColor(activity, p.surface, false));
-    }
-
     static android.graphics.drawable.Drawable makeInnerCardBg(Activity activity, Pal p, float cornerDp) {
         if (isLiquidGlassEnabled()) {
             return LiquidGlassDrawable.forRecessedPill(activity, p, cornerDp);
@@ -397,7 +432,7 @@ final class SheetUiKit {
             this.bottomEdgePx = Math.round(44f * density);
             this.swipeUpThresholdPx = Math.round(36f * density);
             this.swipeDownThresholdPx = Math.round(56f * density);
-            this.topHandleBandPx = Math.round(96f * density);
+            this.topHandleBandPx = Math.round(64f * density);
         }
 
         void setAnimatedRoot(View v) {
@@ -532,13 +567,14 @@ final class SheetUiKit {
                 startedAtBottomEdge = downRawY >= (screenHeightPx - bottomEdgePx);
                 startedOnTopHandle = false;
                 draggingTopHandle = false;
-                Window w = getWindow();
-                if (w != null) {
-                    View decor = w.getDecorView();
+                View handleTarget = animatedRoot != null ? animatedRoot : (getWindow() != null ? getWindow().getDecorView() : null);
+                if (handleTarget != null) {
                     int[] loc = new int[2];
-                    decor.getLocationOnScreen(loc);
+                    handleTarget.getLocationOnScreen(loc);
                     int localY = Math.round(downRawY) - loc[1];
-                    startedOnTopHandle = localY >= 0 && localY <= topHandleBandPx;
+                    int localX = Math.round(downRawX) - loc[0];
+                    startedOnTopHandle = localX >= 0 && localX <= handleTarget.getWidth()
+                            && localY >= 0 && localY <= topHandleBandPx;
                 }
             } else if (action == MotionEvent.ACTION_MOVE) {
                 float dy = ev.getRawY() - downRawY;
