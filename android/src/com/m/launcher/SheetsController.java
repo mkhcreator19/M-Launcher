@@ -983,7 +983,7 @@ public final class SheetsController {
                         if (checked) next.put(pkg);
                         c.put("original_icon_apps", next);
                         NativeEngine.nativeUpdateConfigJson(c.toString());
-                        NativeEngine.saveConfigToDisk(activity);
+                        host.saveConfigAsync();
                         bridge.invalidateSingleIcon(pkg);
                         host.onStateMutated(false);
                         // Refresh header icon immediately inside popup
@@ -998,7 +998,7 @@ public final class SheetsController {
                         : tr("Add to Favorites", "Thêm vào Yêu thích"),
                 null, p, v -> {
                     NativeEngine.nativeToggleFavorite(pkg);
-                    NativeEngine.saveConfigToDisk(activity);
+                    host.saveConfigAsync();
                     host.onStateMutated(false);
                     dlg.dismiss();
                 }));
@@ -1016,7 +1016,7 @@ public final class SheetsController {
                         : tr("Batch in Notification Summary", "Gộp vào Tóm tắt thông báo"),
                 tr("Quietly collect alerts in Notification Summary", "Gom thông báo gọn gàng để tránh làm phiền"), p, v -> {
                     NativeEngine.nativeToggleSummaryBatched(pkg);
-                    NativeEngine.saveConfigToDisk(activity);
+                    host.saveConfigAsync();
                     host.onStateMutated(false);
                     dlg.dismiss();
                 }));
@@ -1025,7 +1025,7 @@ public final class SheetsController {
                         : tr("Hide from App List", "Ẩn khỏi danh sách ứng dụng"),
                 null, p, v -> {
                     NativeEngine.nativeToggleHidden(pkg);
-                    NativeEngine.saveConfigToDisk(activity);
+                    host.saveConfigAsync();
                     host.onStateMutated(false);
                     dlg.dismiss();
                 }));
@@ -1877,7 +1877,7 @@ public final class SheetsController {
                 String pkg = hidden.optString(i);
                 body.addView(appItemRow(pkg, findAppLabel(pkg), tr("Tap to unhide", "Chạm để hiện lại"), p, v -> {
                     NativeEngine.nativeToggleHidden(pkg);
-                    NativeEngine.saveConfigToDisk(activity);
+                    host.saveConfigAsync();
                     host.onStateMutated(false);
                     dlg.dismiss();
                     showHiddenAppsSheet();
@@ -1968,7 +1968,7 @@ public final class SheetsController {
         TextView restoreBtn = pillButton(tr("Restore From Text", "Khôi phục từ JSON"), p.elevated, p.text, v -> {
             boolean ok = NativeEngine.nativeRestoreBackupJson(jsonBox.getText().toString());
             if (ok) {
-                NativeEngine.saveConfigToDisk(activity);
+                host.saveConfigAsync();
                 host.onStateMutated(true);
                 Toast.makeText(activity, tr("Backup restored!", "Đã khôi phục thành công!"), Toast.LENGTH_SHORT).show();
                 dlg.dismiss();
@@ -2004,7 +2004,7 @@ public final class SheetsController {
         f.setPadding(0, dp(12), 0, 0);
         f.addView(pillButton(tr("Save", "Lưu"), p.accent, p.accentOn, v -> {
             NativeEngine.nativeRenameApp(pkg, et.getText().toString());
-            NativeEngine.saveConfigToDisk(activity);
+            host.saveConfigAsync();
             host.onStateMutated(false);
             dlg.dismiss();
         }));
@@ -2039,14 +2039,14 @@ public final class SheetsController {
             final int mins = presets[i];
             body.addView(actionRow(labels[i], null, p, v -> {
                 NativeEngine.nativeSetUsageBreaker(pkg, mins, true);
-                NativeEngine.saveConfigToDisk(activity);
+                host.saveConfigAsync();
                 Toast.makeText(activity, tr("Usage Breaker set for ", "Đã đặt Usage Breaker cho ") + label, Toast.LENGTH_SHORT).show();
                 dlg.dismiss();
             }));
         }
         body.addView(actionRow(tr("Disable Usage Breaker for this app", "Tắt Usage Breaker cho ứng dụng này"), null, p, v -> {
             NativeEngine.nativeRemoveUsageBreaker(pkg);
-            NativeEngine.saveConfigToDisk(activity);
+            host.saveConfigAsync();
             dlg.dismiss();
         }));
         card.addView(fullHeightScroll(body));

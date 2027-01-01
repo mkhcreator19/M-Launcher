@@ -23,12 +23,23 @@ pub struct WellbeingTracker {
     pub launch_counts: HashMap<String, u32>,
     pub launches_today: HashMap<String, u32>,
     pub usage_minutes_today: HashMap<String, u32>,
+    /// UTC day index that `launches_today` belongs to.
+    pub launches_day: i64,
     /// Package -> unix_ms until which the user snoozed Usage Breaker ("Continue 5 min").
     pub snoozed_until_ms: HashMap<String, i64>,
 }
 
+fn day_index(now_ms: i64) -> i64 {
+    now_ms.div_euclid(86_400_000)
+}
+
 impl WellbeingTracker {
-    pub fn record_launch(&mut self, package_name: &str) {
+    pub fn record_launch(&mut self, package_name: &str, now_ms: i64) {
+        let day = day_index(now_ms);
+        if self.launches_day != day {
+            self.launches_day = day;
+            self.launches_today.clear();
+        }
         *self.launch_counts.entry(package_name.to_string()).or_insert(0) += 1;
         *self.launches_today.entry(package_name.to_string()).or_insert(0) += 1;
     }
@@ -48,7 +59,11 @@ impl WellbeingTracker {
         rules: &[UsageBreakerRule],
         now_ms: i64,
     ) -> UsageBreakerDecision {
-        let launches = self.launches_today.get(package_name).copied().unwrap_or(0);
+        let launches = if self.launches_day == day_index(now_ms) {
+            self.launches_today.get(package_name).copied().unwrap_or(0)
+        } else {
+            0
+        };
         let used = self.usage_minutes_today.get(package_name).copied().unwrap_or(0);
         let rule = rules.iter().find(|r| r.enabled && r.package_name == package_name);
         let Some(rule) = rule else {
@@ -151,5 +166,19 @@ mod tests {
         assert!(!d2.should_pause);
         let d3 = t.check_usage_breaker("com.tiktok", &rules, 1_400_000);
         assert!(d3.should_pause);
+    }
+
+    #[test]
+    fn test_launch_counter_resets_each_day() {
+        let mut t = WellbeingTracker::default();
+        let day1 = 1_700_000_000_000i64;
+        t.record_launch("com.chat", day1);
+        t.record_launch("com.chat", day1);
+        assert_eq!(t.launches_today.get("com.chat"), Some(&2));
+
+        let day2 = day1 + 86_400_000;
+        t.record_launch("com.chat", day2);
+        assert_eq!(t.launches_today.get("com.chat"), Some(&1));
+        assert_eq!(t.launch_counts.get("com.chat"), Some(&3));
     }
 }

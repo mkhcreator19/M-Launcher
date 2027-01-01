@@ -17,7 +17,7 @@
 - **Predictive Back & SAF `.json` Backup**: Native `OnBackInvokedCallback` (`API 33+`) across `HomeActivity` and dialogs (sub-menus cleanly pop back to Settings), plus zero-permission Storage Access Framework `.json` backup export/import alongside clipboard copy/restore.
 - **Instant 0–1 ms Unlock & Anti-Black Wallpaper Underlay**: Zero-IPC `onResume()` (`0–1 ms`), seamless LTPO/UDFPS refresh-rate control, and an optional zero-permission cached wallpaper underlay (`RGB_565` via Android Photo Picker) to eliminate the momentary black wallpaper flash on Vivo/OriginOS fingerprint unlock.
 - **Native System Actions & Clean Menus**: Tap the clock for Alarms, tap Weather **or Google weather notifications** to open the device's default Weather app (never web search), lower-half swipe-down to avoid OS gesture conflicts, synced Hide Status Bar, automatic VI/EN language switching, and clean ExtraBold/SemiBold Settings menus with zero emoji clutter.
-- **100% On-Device Privacy**: Zero ads, zero accounts, zero tracking. All preferences live locally in `mlauncher_config.json`.
+- **100% On-Device Privacy**: Zero ads, zero accounts, zero tracking. All preferences live locally in `mlauncher_config.json` (Android cloud backup is disabled). The only network call is the optional Weather widget (`api.open-meteo.com`), which receives approximate coordinates and nothing else.
 
 ## Repository Structure
 
@@ -36,7 +36,12 @@ m-launcher/
 ## Building from Source
 
 ```bash
+rustup target add aarch64-linux-android
 ./build.sh
 ```
 
-Requires JDK 21 (expected at `../.tools/jdk21`), Android SDK (`build-tools/35.0.0`, `platforms/android-35`), Android NDK `27.3.13750724`, and Rust target `aarch64-linux-android`.
+Requires JDK 21, Android SDK (`build-tools/35.0.0`, `platforms/android-35`) and an Android NDK.
+
+`build.sh` auto-detects the SDK, NDK and JDK from `ANDROID_HOME` / `ANDROID_SDK_ROOT`, `ANDROID_NDK_HOME` (or the newest NDK under `$SDK/ndk`), `JAVA_HOME` (or `java` on `PATH`), and picks the matching LLVM toolchain for the host OS. Override with `ANDROID_HOME`, `ANDROID_NDK_HOME`, `BUILD_TOOLS_DIR` or `JAVA_HOME`; set `OFFLINE=1` to build without network.
+
+Signing: `build.sh` signs with `mlauncher.keystore` when present and otherwise generates a throwaway debug keystore (`storepass android`). Back up the real release keystore — losing it means existing installs can never be updated. Never commit it.

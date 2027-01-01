@@ -76,6 +76,7 @@ public class MLauncherNotificationListener extends NotificationListenerService {
 
     public static void setUiListener(Listener listener) {
         sUiListener = listener;
+        if (listener == null) return;
         MLauncherNotificationListener inst = sInstance;
         if (inst != null) {
             inst.syncAll();

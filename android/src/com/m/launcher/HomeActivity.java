@@ -51,6 +51,7 @@ public class HomeActivity extends Activity implements MLauncherCanvasView.Action
 
     private volatile JSONObject cachedWeather = null;
     private long lastWeatherFetchMs = 0L;
+    private volatile boolean weatherFetchInFlight = false;
     private int hardwareMaxRefreshRateHz = 60;
     private Boolean appliedAllowRotation = null;
     private Boolean appliedHideStatusBar = null;
@@ -356,6 +357,7 @@ public class HomeActivity extends Activity implements MLauncherCanvasView.Action
             wallpaperColorsListener = null;
         }
         try { unregisterReceiver(systemReceiver); } catch (Throwable ignored) {}
+        MLauncherNotificationListener.setUiListener(null);
         bridge.shutdown();
         bg.shutdownNow();
     }
@@ -478,11 +480,15 @@ public class HomeActivity extends Activity implements MLauncherCanvasView.Action
         if (!force && cachedWeather != null && (now - lastWeatherFetchMs) < 30 * 60_000L) {
             return;
         }
-        lastWeatherFetchMs = now;
+        if (weatherFetchInFlight) return;
+        weatherFetchInFlight = true;
         bg.execute(() -> {
             try {
                 JSONObject cfg = new JSONObject(NativeEngine.nativeGetConfigJson());
-                if (!cfg.optBoolean("show_weather", true)) return;
+                if (!cfg.optBoolean("show_weather", true)) {
+                    lastWeatherFetchMs = System.currentTimeMillis();
+                    return;
+                }
                 String locName = cfg.optString("weather_location_name", "");
                 double lat = cfg.optDouble("weather_lat", Double.NaN);
                 double lon = cfg.optDouble("weather_lon", Double.NaN);
@@ -502,9 +508,15 @@ public class HomeActivity extends Activity implements MLauncherCanvasView.Action
                 JSONObject w = bridge.fetchWeatherOpenMeteo(lat, lon, locName);
                 if (w != null) {
                     cachedWeather = w;
-                    main.post(() -> canvasView.invalidate());
+                    lastWeatherFetchMs = System.currentTimeMillis();
+                    main.post(() -> {
+                        if (!isFinishing() && !isDestroyed() && canvasView != null) canvasView.invalidate();
+                    });
                 }
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) {
+            } finally {
+                weatherFetchInFlight = false;
+            }
         });
     }
 

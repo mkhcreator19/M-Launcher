@@ -2,12 +2,74 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-JAVA_HOME="$(dirname "$ROOT")/.tools/jdk21/Contents/Home"
-SDK="/Users/mackhanhho/Library/Android/sdk"
-BUILD_TOOLS="$SDK/build-tools/35.0.0"
-ANDROID_JAR="$SDK/platforms/android-35/android.jar"
 
-export PATH="$JAVA_HOME/bin:$HOME/.cargo/bin:$PATH"
+find_sdk() {
+  for candidate in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" "$HOME/Library/Android/sdk" "$HOME/Android/Sdk"; do
+    if [ -n "$candidate" ] && [ -d "$candidate" ]; then
+      echo "$candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
+find_ndk() {
+  if [ -n "${ANDROID_NDK_HOME:-}" ] && [ -d "$ANDROID_NDK_HOME" ]; then
+    echo "$ANDROID_NDK_HOME"
+    return 0
+  fi
+  if [ -d "$1/ndk" ]; then
+    local latest
+    latest="$(ls -1 "$1/ndk" | sort -V | tail -n 1)"
+    if [ -n "$latest" ] && [ -d "$1/ndk/$latest" ]; then
+      echo "$1/ndk/$latest"
+      return 0
+    fi
+  fi
+  return 1
+}
+
+SDK="$(find_sdk || true)"
+if [ -z "$SDK" ]; then
+  echo "Android SDK not found. Set ANDROID_HOME or ANDROID_SDK_ROOT." >&2
+  exit 1
+fi
+BUILD_TOOLS="${BUILD_TOOLS_DIR:-$SDK/build-tools/35.0.0}"
+ANDROID_JAR="${ANDROID_JAR_PATH:-$SDK/platforms/android-35/android.jar}"
+
+NDK="$(find_ndk "$SDK" || true)"
+if [ -z "$NDK" ]; then
+  echo "Android NDK not found. Set ANDROID_NDK_HOME or install an NDK under $SDK/ndk." >&2
+  exit 1
+fi
+NDK_HOST=""
+for host_dir in darwin-arm64 darwin-x86_64 linux-x86_64; do
+  if [ -d "$NDK/toolchains/llvm/prebuilt/$host_dir/bin" ]; then
+    NDK_HOST="$NDK/toolchains/llvm/prebuilt/$host_dir"
+    break
+  fi
+done
+if [ -z "$NDK_HOST" ]; then
+  echo "No supported LLVM toolchain found in $NDK/toolchains/llvm/prebuilt." >&2
+  exit 1
+fi
+export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$NDK_HOST/bin/aarch64-linux-android26-clang"
+export CARGO_TARGET_AARCH64_LINUX_ANDROID_AR="$NDK_HOST/bin/llvm-ar"
+
+if [ -z "${JAVA_HOME:-}" ] && [ -d "$(dirname "$ROOT")/.tools/jdk21/Contents/Home" ]; then
+  JAVA_HOME="$(dirname "$ROOT")/.tools/jdk21/Contents/Home"
+fi
+if [ -n "${JAVA_HOME:-}" ]; then
+  export JAVA_HOME
+  export PATH="$JAVA_HOME/bin:$PATH"
+fi
+export PATH="$HOME/.cargo/bin:$PATH"
+
+# Pass OFFLINE=1 to keep cargo from touching the network.
+CARGO_OFFLINE=""
+if [ "${OFFLINE:-0}" = "1" ]; then
+  CARGO_OFFLINE="--offline"
+fi
 
 BUILD_DIR="$ROOT/build_apk"
 DIST_DIR="$ROOT/dist"
@@ -16,11 +78,13 @@ VERSION_FILE="$ROOT/version.env"
 
 echo "==> [1/7] Running Rust unit tests..."
 cd "$ROOT"
-cargo test -p mlauncher-core --offline
+# shellcheck disable=SC2086
+cargo test -p mlauncher-core $CARGO_OFFLINE
 
 echo "==> [2/7] Building Rust arm64-v8a native library (16 KB aligned)..."
+# shellcheck disable=SC2086
 RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-z,common-page-size=16384 --remap-path-prefix=$ROOT=/mlauncher" \
-  cargo build --release --target aarch64-linux-android -p mlauncher-android --offline
+  cargo build --release --target aarch64-linux-android -p mlauncher-android $CARGO_OFFLINE
 SO_PATH="$ROOT/target/aarch64-linux-android/release/libmlauncher.so"
 ls -lh "$SO_PATH"
 
